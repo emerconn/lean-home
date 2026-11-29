@@ -115,3 +115,16 @@ jobs:
         run: |
           size=$(docker image inspect lean-home:ci --format '{{.Size}}')
           awk -v b="$size" -v arch="${{ matrix.arch }}" 'BEGIN { printf "### Image size (%s)\n%.1f MB (%d bytes)\n", arch, b / 1e6, b }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  image-check:
+    name: Image check
+    needs: [ci-changes, image]
+    if: always() && needs.ci-changes.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify image status
+        run: |
+          if [ "${{ needs.ci-changes.outputs.code }}" = "true" ] && [ "${{ needs.image.result }}" != "success" ]; then
+            echo "Image build failed (${{ needs.image.result }})"
+            exit 1
+          fi

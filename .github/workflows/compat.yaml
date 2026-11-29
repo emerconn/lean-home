@@ -1,4 +1,4 @@
-name: HA Compatibility Replay
+name: Compat
 
 on:
   # No paths-ignore: `replay` is a required check, and a workflow that never runs blocks the merge.
