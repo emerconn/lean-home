@@ -4,12 +4,14 @@
 #   docker run -v /path/to/ha-config:/config -p 8123:8123 lean-home
 # The config dir must be one HA has onboarded (lean-home has no onboarding yet; see README).
 
-# Static musl build: Alpine's Rust targets musl. The tag is rust-toolchain.toml's channel (a test in
-# main.rs checks they agree; Renovate leaves it alone).
-FROM rust:1.100.0-alpine AS build
-RUN apk add --no-cache musl-dev
+# Static musl build: Alpine's Rust targets musl via rust-toolchain.toml.
+FROM alpine:3.24.4 AS build
+RUN apk add --no-cache musl-dev gcc rustup \
+ && rustup-init -y --default-toolchain none --profile minimal
+ENV PATH="/root/.cargo/bin:${PATH}"
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+RUN rustup show active-toolchain
 COPY crates/lean-home/Cargo.toml crates/lean-home/Cargo.toml
 # Pre-build dependencies in their own layer so code changes only recompile lean-home
 # (GHA layer caching persists image layers, not BuildKit cache mounts).
