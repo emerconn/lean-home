@@ -33,6 +33,12 @@ pub struct Config {
     pub input_datetimes: Map<String, Value>,
     /// Every `template:` / `template <label>:` entry, in file order.
     pub templates: Vec<Value>,
+    /// `command_line:` / `command_line <label>:`, in file order.
+    pub command_line: Vec<Value>,
+    /// `rest:` / `rest <label>:`, in file order.
+    pub rest: Vec<Value>,
+    /// `rest_command:` / `rest_command <label>:`, merged by command name.
+    pub rest_command: Map<String, Value>,
 }
 
 /// HA's `Config` location and units (`core_config.py`), with its defaults.
@@ -312,6 +318,18 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 Value::Null => {}
                 v => config.templates.push(v.clone()),
             }
+        } else if domain_key(key, "command_line") {
+            match value {
+                Value::Array(a) => config.command_line.extend(a.iter().cloned()),
+                Value::Null => {}
+                v => config.command_line.push(v.clone()),
+            }
+        } else if domain_key(key, "rest") {
+            match value {
+                Value::Array(a) => config.rest.extend(a.iter().cloned()),
+                Value::Null => {}
+                v => config.rest.push(v.clone()),
+            }
         } else {
             let target = [
                 ("script", &mut config.scripts),
@@ -320,6 +338,7 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 ("input_number", &mut config.input_numbers),
                 ("input_text", &mut config.input_texts),
                 ("input_datetime", &mut config.input_datetimes),
+                ("rest_command", &mut config.rest_command),
             ]
             .into_iter()
             .find(|(d, _)| domain_key(key, d))
@@ -339,13 +358,13 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
 /// How HA merges a package's domain into the main config: a list domain's entries are appended,
 /// a dict domain's keys merged (each integration says which; `PACKAGE_MERGE_HINT`).
 // shortcut: only the domains lean-home reads are merged (`automation`, `zone`, `person`,
-// `template` lists, `script` and `input_*` dicts); the others stay in the packages, which nothing
-// reads yet. Add each with its integration.
+// `template`, `command_line`, `rest` lists, `script`, `input_*`, and `rest_command` dicts);
+// the others stay in the packages, which nothing reads yet. Add each with its integration.
 fn merge_hint(domain: &str) -> Option<bool> {
     match domain {
-        "automation" | "zone" | "person" | "template" => Some(true),
+        "automation" | "zone" | "person" | "template" | "command_line" | "rest" => Some(true),
         "script" | "input_boolean" | "input_select" | "input_number" | "input_text"
-        | "input_datetime" => Some(false),
+        | "input_datetime" | "rest_command" => Some(false),
         _ => None,
     }
 }

@@ -843,6 +843,7 @@ pub async fn call_service(
         let run_id = start(app, e.clone(), vars, ctx, true, stack).await;
         return Ok(Outcome {
             child_run: run_id.map(|r| ("script", e.key.clone(), r)),
+            ..Default::default()
         });
     }
     if !matches!(service, "turn_on" | "turn_off" | "toggle") {
@@ -890,7 +891,10 @@ pub async fn call_service(
             }
         }
     }
-    Ok(Outcome { child_run: child })
+    Ok(Outcome {
+        child_run: child,
+        ..Default::default()
+    })
 }
 
 /// A run's variables: a script's are built when it starts (`this`, its `variables`, the

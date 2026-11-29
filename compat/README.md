@@ -212,3 +212,16 @@ transitions) and trigger-based `template:` entities (`this.state`, `trigger.to_s
 docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-template-entities.py \
   > compat/fixtures/step3/template-entities.json
 ```
+
+## Step 3 command_line, rest, and rest_command
+
+`fixtures/step3/command-rest.json` records HA's `command_line` sensors/binary_sensors (including
+failing commands and `json_attributes`), `rest` sensors/binary_sensors (including
+`json_attributes_path` and 500 error recovery via `homeassistant.update_entity`), and
+`rest_command` (templated payload/headers and `return_response=True`). `rest.rs` replays it in
+`replay_command_rest_fixture_matches_ha` against a local mock HTTP server. Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-command-rest.py \
+  > compat/fixtures/step3/command-rest.json
+```

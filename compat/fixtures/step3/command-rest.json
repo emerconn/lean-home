@@ -1,0 +1,83 @@
+{
+  "ha_version": "2026.11.2",
+  "initial_states": {
+    "sensor.cpu_temp_mock": {
+      "entity_id": "sensor.cpu_temp_mock",
+      "state": "42.5",
+      "attributes": {
+        "unit": "C",
+        "unit_of_measurement": "°C",
+        "friendly_name": "CPU Temp Mock"
+      }
+    },
+    "sensor.failing_command": {
+      "entity_id": "sensor.failing_command",
+      "state": "unknown",
+      "attributes": {
+        "friendly_name": "Failing Command"
+      }
+    },
+    "binary_sensor.service_up": {
+      "entity_id": "binary_sensor.service_up",
+      "state": "on",
+      "attributes": {
+        "friendly_name": "Service Up"
+      }
+    },
+    "sensor.rest_temp": {
+      "entity_id": "sensor.rest_temp",
+      "state": "23.4",
+      "attributes": {
+        "humidity": 48,
+        "unit_of_measurement": "°C",
+        "friendly_name": "REST Temp"
+      }
+    },
+    "binary_sensor.rest_active": {
+      "entity_id": "binary_sensor.rest_active",
+      "state": "on",
+      "attributes": {
+        "friendly_name": "REST Active"
+      }
+    }
+  },
+  "rest_command_response": {
+    "content": {
+      "accepted": true,
+      "echo": "{\"level\": \"warn\", \"msg\": \"high temp\"}"
+    },
+    "status": 202,
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Length": "75",
+      "Date": "Sun, 29 Nov 2026 00:27:07 GMT",
+      "Server": "Python/3.14 aiohttp/3.14.5"
+    }
+  },
+  "mock_server_received": [
+    {
+      "method": "POST",
+      "path": "/api/action",
+      "auth": "Bearer test-secret",
+      "content_type": "application/json",
+      "body": "{\"level\": \"warn\", \"msg\": \"high temp\"}"
+    }
+  ],
+  "after_rest_500": {
+    "sensor.rest_temp": {
+      "entity_id": "sensor.rest_temp",
+      "state": "unknown",
+      "attributes": {
+        "unit_of_measurement": "°C",
+        "friendly_name": "REST Temp"
+      }
+    },
+    "binary_sensor.rest_active": {
+      "entity_id": "binary_sensor.rest_active",
+      "state": "off",
+      "attributes": {
+        "friendly_name": "REST Active"
+      }
+    }
+  }
+}
