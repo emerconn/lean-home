@@ -4,8 +4,6 @@ on:
   # No paths-ignore: `replay` is a required check, and a workflow that never runs blocks the merge.
   # Docs-only changes skip the replay in the job instead (a skipped job counts as passed).
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
