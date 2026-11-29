@@ -3196,13 +3196,13 @@ mod tests {
             .set("sensor.temp", "20", Map::new(), Context::new(None));
         start(&app);
         tokio::task::yield_now().await;
-        // 60 s has 3 * 20 s ticks; sleep 62 s because `time_pattern` reads wall-clock `now() + 1 s`
-        // so subsecond alignment can push the 3rd tick past 60.0 s in paused tokio time.
+        // 62 s spans 3 or 4 `:00`/`:20`/`:40` ticks depending on the starting wall-clock second.
         tokio::time::sleep(Duration::from_secs(62)).await;
         for _ in 0..10 {
             tokio::task::yield_now().await;
         }
-        assert_eq!(app.traces.list("automation", Some("tp")).len(), 3);
+        let tp_runs = app.traces.list("automation", Some("tp")).len();
+        assert!((3..=4).contains(&tp_runs), "got {tp_runs} runs");
 
         app.states
             .set("sensor.temp", "26", Map::new(), Context::new(None));
