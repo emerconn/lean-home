@@ -32,7 +32,7 @@ reference), is in [docs/roadmap.md](docs/roadmap.md).
   `sun` conditions; `repeat`, `sequence`, `parallel`, `wait_template`, `wait_for_trigger`, `event`
   actions; blueprints) with HA's run traces, on/off kept across restarts; the automation and
   script editors (open, save, delete, with reload).
-- [ ] **3. The house's basics:** storage dashboards, helpers, template, `command_line` and `rest`
+- [ ] **3. The house's basics:** HTTP proxy settings (`.storage/http`), storage dashboards, helpers, template, `command_line` and `rest`
   entities.
 - [ ] **4–9.** History, Companion apps, config flows, the Python plugin host, Matter and cameras
   and other native integrations, voice.

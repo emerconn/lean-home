@@ -30,7 +30,7 @@ item names the roadmap step that covers it.
 - [ ] **History**: the dashboard's graphs, 7 days of history, a 30 s commit interval (flash wear).
   Step 4.
 - [ ] **Companion app** (iOS, `mobile_app`), through the reverse proxy. Step 5.
-- [ ] **Reverse proxy**: HTTPS only, through Caddy; HA trusts it with `use_x_forwarded_for` and
+- [x] **Reverse proxy**: HTTPS only, through Caddy; HA trusts it with `use_x_forwarded_for` and
   `trusted_proxies` in `.storage/http`. Step 3.
 - [ ] **Matter**: the thermostat (Honeywell X2S), through the `matterjs-server` container's
   WebSocket API. Step 8.
@@ -124,8 +124,9 @@ Not a numbered step: what it takes to run lean-home somewhere real.
 
 ### 3. The house's basics, native
 
-New with the reference house: the built-in pieces most of its dashboard and YAML depend on, each
-small next to an integration, and none needing Python.
+What each checked item built and how it was checked: [step-3.md](step-3.md). New with the reference
+house: the built-in pieces most of its dashboard and YAML depend on, each small next to an
+integration, and none needing Python.
 
 - [ ] Storage dashboards (`lovelace/config` for `.storage/lovelace.*`, the dashboard list,
   `lovelace/resources`) and `/local` (the config dir's `www/`).
@@ -134,8 +135,9 @@ small next to an integration, and none needing Python.
 - [ ] Template entities (`template:` sensors and binary sensors, trigger-based ones).
 - [ ] `command_line` and `rest` sensors, `rest_command`.
 - [ ] `sun` (`sun.sun` and its sensors), `person`, `zone`.
-- [ ] HTTP settings from `.storage/http` (`use_x_forwarded_for`, `trusted_proxies`), so the login
-  backoff sees real client addresses behind a reverse proxy.
+- [x] [HTTP settings](step-3.md#http-settings-and-reverse-proxy) from `.storage/http`
+  (`use_x_forwarded_for`, `trusted_proxies`), so the login backoff sees real client addresses
+  behind a reverse proxy.
 
 ### 4. Recorder, history, logbook, statistics
 

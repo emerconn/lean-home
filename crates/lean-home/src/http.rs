@@ -2,13 +2,16 @@
 //! config editors' `/api/config/*`.
 
 use std::collections::HashMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{ConnectInfo, FromRequest, Multipart, Path as UrlPath, Request, State};
-use axum::http::{StatusCode, header};
+use axum::extract::{
+    ConnectInfo, Extension, FromRequest, Multipart, Path as UrlPath, Request, State,
+};
+use axum::http::{HeaderMap, HeaderName, StatusCode, header};
+use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Form, Json, Router};
@@ -18,6 +21,225 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::App;
 use crate::auth::{self, PROVIDER, Step};
+
+static X_FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
+static X_FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
+static X_FORWARDED_HOST: HeaderName = HeaderName::from_static("x-forwarded-host");
+
+/// An IPv4 or IPv6 address or CIDR network, as used in `.storage/http`'s `trusted_proxies`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IpNet {
+    V4 { net: u32, mask: u32 },
+    V6 { net: u128, mask: u128 },
+}
+
+impl IpNet {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        let (addr_str, prefix) = match s.split_once('/') {
+            Some((a, p)) => (a, Some(p)),
+            None => (s, None),
+        };
+        let ip: IpAddr = addr_str
+            .parse()
+            .map_err(|_| format!("invalid IP or CIDR: {s:?}"))?;
+        match ip.to_canonical() {
+            IpAddr::V4(v4) => {
+                let len: u32 = match prefix {
+                    Some(p) => p
+                        .parse()
+                        .map_err(|_| format!("invalid CIDR prefix: {s:?}"))?,
+                    None => 32,
+                };
+                if len > 32 {
+                    return Err(format!("invalid IPv4 CIDR prefix: {s:?}"));
+                }
+                let mask = if len == 0 { 0 } else { !0u32 << (32 - len) };
+                Ok(Self::V4 {
+                    net: u32::from(v4) & mask,
+                    mask,
+                })
+            }
+            IpAddr::V6(v6) => {
+                let len: u32 = match prefix {
+                    Some(p) => p
+                        .parse()
+                        .map_err(|_| format!("invalid CIDR prefix: {s:?}"))?,
+                    None => 128,
+                };
+                if len > 128 {
+                    return Err(format!("invalid IPv6 CIDR prefix: {s:?}"));
+                }
+                let mask = if len == 0 { 0 } else { !0u128 << (128 - len) };
+                Ok(Self::V6 {
+                    net: u128::from(v6) & mask,
+                    mask,
+                })
+            }
+        }
+    }
+
+    pub fn contains(&self, ip: IpAddr) -> bool {
+        match (self, ip.to_canonical()) {
+            (Self::V4 { net, mask }, IpAddr::V4(v4)) => (u32::from(v4) & *mask) == *net,
+            (Self::V6 { net, mask }, IpAddr::V6(v6)) => (u128::from(v6) & *mask) == *net,
+            _ => false,
+        }
+    }
+}
+
+/// HTTP reverse-proxy settings loaded from `.storage/http` (`HTTPConfigStore` v3.1).
+#[derive(Clone, Debug, Default)]
+pub struct HttpConfig {
+    pub use_x_forwarded_for: bool,
+    pub trusted_proxies: Vec<IpNet>,
+}
+
+impl HttpConfig {
+    pub fn load(config_dir: &Path) -> Result<Self, String> {
+        let path = config_dir.join(".storage/http");
+        let raw = match std::fs::read_to_string(&path) {
+            Ok(s) => s,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let v: Value =
+            serde_json::from_str(&raw).map_err(|e| format!("{}: {e}", path.display()))?;
+        let data = &v["data"];
+        let active = data.get("stable").filter(|s| s.is_object()).unwrap_or(data);
+        let use_x_forwarded_for = active
+            .get("use_x_forwarded_for")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let mut trusted_proxies = Vec::new();
+        if let Some(arr) = active.get("trusted_proxies").and_then(Value::as_array) {
+            for item in arr {
+                let s = item.as_str().ok_or_else(|| {
+                    format!("{}: trusted_proxies entry must be a string", path.display())
+                })?;
+                trusted_proxies
+                    .push(IpNet::parse(s).map_err(|e| format!("{}: {e}", path.display()))?);
+            }
+        }
+        Ok(Self {
+            use_x_forwarded_for,
+            trusted_proxies,
+        })
+    }
+
+    fn is_trusted(&self, ip: IpAddr) -> bool {
+        self.trusted_proxies.iter().any(|net| net.contains(ip))
+    }
+}
+
+/// Resolved client IP attached to each request by `forwarded_middleware`.
+#[derive(Clone, Copy, Debug)]
+pub struct ClientIp(pub IpAddr);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ForwardedInfo {
+    remote: IpAddr,
+    scheme: Option<String>,
+    host: Option<String>,
+}
+
+fn split_header_items<'a>(headers: &'a HeaderMap, name: &HeaderName) -> Result<Vec<&'a str>, ()> {
+    let mut items = Vec::new();
+    for val in headers.get_all(name) {
+        let s = val.to_str().map_err(|_| ())?;
+        for part in s.split(',') {
+            let trimmed = part.trim();
+            if trimmed.is_empty() {
+                return Err(());
+            }
+            items.push(trimmed);
+        }
+    }
+    Ok(items)
+}
+
+/// Matches HA's `forwarded_middleware` (`homeassistant/components/http/forwarded.py`).
+fn resolve_forwarded(
+    cfg: &HttpConfig,
+    peer_ip: IpAddr,
+    headers: &HeaderMap,
+) -> Result<ForwardedInfo, ()> {
+    let peer_ip = peer_ip.to_canonical();
+    let has_forwarded = headers.contains_key(&X_FORWARDED_FOR)
+        || headers.contains_key(&X_FORWARDED_PROTO)
+        || headers.contains_key(&X_FORWARDED_HOST);
+
+    if !has_forwarded {
+        return Ok(ForwardedInfo {
+            remote: peer_ip,
+            scheme: None,
+            host: None,
+        });
+    }
+    if !cfg.use_x_forwarded_for || !cfg.is_trusted(peer_ip) {
+        return Err(());
+    }
+
+    let xff_items = split_header_items(headers, &X_FORWARDED_FOR)?;
+    let mut xff_ips = Vec::with_capacity(xff_items.len());
+    for item in xff_items {
+        let ip: IpAddr = item.parse().map_err(|_| ())?;
+        xff_ips.push(ip.to_canonical());
+    }
+
+    let (remote, chosen_idx) = if xff_ips.is_empty() {
+        (peer_ip, None)
+    } else {
+        let idx = xff_ips
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(_, ip)| !cfg.is_trusted(**ip))
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+        (xff_ips[idx], Some(idx))
+    };
+
+    let proto_items = split_header_items(headers, &X_FORWARDED_PROTO)?;
+    let scheme = if proto_items.is_empty() {
+        None
+    } else if proto_items.len() == 1 {
+        Some(proto_items[0].to_string())
+    } else {
+        let idx = chosen_idx.ok_or(())?;
+        if proto_items.len() != xff_ips.len() {
+            return Err(());
+        }
+        Some(proto_items[idx].to_string())
+    };
+
+    let host_items = split_header_items(headers, &X_FORWARDED_HOST)?;
+    let host = host_items.last().map(|s| (*s).to_string());
+
+    Ok(ForwardedInfo {
+        remote,
+        scheme,
+        host,
+    })
+}
+
+async fn forwarded_middleware(
+    State(app): State<Arc<App>>,
+    mut req: Request,
+    next: Next,
+) -> Response {
+    let peer_ip = req
+        .extensions()
+        .get::<ConnectInfo<SocketAddr>>()
+        .map(|ConnectInfo(addr)| addr.ip().to_canonical())
+        .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+    match resolve_forwarded(&app.http, peer_ip, req.headers()) {
+        Ok(info) => {
+            req.extensions_mut().insert(ClientIp(info.remote));
+            next.run(req).await
+        }
+        Err(()) => (StatusCode::BAD_REQUEST, "400: Bad Request").into_response(),
+    }
+}
 
 pub fn router(app: Arc<App>, frontend: &Path) -> Router {
     let mut r = Router::new()
@@ -69,7 +291,11 @@ pub fn router(app: Arc<App>, frontend: &Path) -> Router {
             .precompressed_gzip();
         r = r.nest_service(&format!("/{d}"), dir);
     }
-    r.with_state(app)
+    r.layer(middleware::from_fn_with_state(
+        app.clone(),
+        forwarded_middleware,
+    ))
+    .with_state(app)
 }
 
 async fn automation_config(
@@ -210,12 +436,11 @@ fn message(status: StatusCode, msg: &str) -> Response {
     (status, Json(json!({"message": msg}))).into_response()
 }
 
-async fn providers(ConnectInfo(addr): ConnectInfo<SocketAddr>) -> Json<Value> {
-    let ip = addr.ip().to_canonical();
+async fn providers(Extension(ClientIp(ip)): Extension<ClientIp>) -> Json<Value> {
     let local = ip.is_loopback()
         || match ip {
-            std::net::IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
-            std::net::IpAddr::V6(v6) => v6.is_unique_local() || v6.is_unicast_link_local(),
+            IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
+            IpAddr::V6(v6) => v6.is_unique_local() || v6.is_unicast_link_local(),
         };
     Json(json!({
         "providers": [{"name": "Home Assistant Local", "id": null, "type": PROVIDER}],
@@ -252,7 +477,7 @@ fn form(flow_id: &str, errors: Value) -> Value {
 
 async fn flow_start(
     State(app): State<Arc<App>>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
     body: Bytes,
 ) -> Response {
     // JSON whatever the content type says (the frontend sends text/plain), as in HA.
@@ -287,17 +512,13 @@ async fn flow_start(
     if req.handler != (PROVIDER.to_string(), None) {
         return message(StatusCode::NOT_FOUND, "Invalid handler specified");
     }
-    let id = app.auth.new_flow(
-        addr.ip().to_canonical(),
-        req.redirect_uri,
-        req.code_challenge,
-    );
+    let id = app.auth.new_flow(ip, req.redirect_uri, req.code_challenge);
     Json(form(&id, json!({}))).into_response()
 }
 
 async fn flow_step(
     State(app): State<Arc<App>>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
     UrlPath(flow_id): UrlPath<String>,
     body: Bytes,
 ) -> Response {
@@ -320,7 +541,6 @@ async fn flow_step(
     let (Some(username), Some(password)) = (field("username"), field("password")) else {
         return message(StatusCode::BAD_REQUEST, "User input malformed");
     };
-    let ip = addr.ip().to_canonical();
     let guard = &app.auth.guard;
     tokio::time::sleep(guard.delay(ip)).await;
     let ok = guard.verify(&password, app.auth.hash_for(&username)).await;
@@ -388,7 +608,7 @@ async fn form_pairs(req: Request) -> Option<Vec<(String, String)>> {
 
 async fn token(
     State(app): State<Arc<App>>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
     req: Request,
 ) -> Response {
     let Some(pairs) = form_pairs(req).await else {
@@ -407,7 +627,6 @@ async fn token(
             .revoke(data.get("token").copied().unwrap_or_default());
         return StatusCode::OK.into_response();
     }
-    let ip = addr.ip().to_canonical();
     let client_id = data.get("client_id").copied();
     if client_id.is_some_and(|c| !auth::client_id_ok(c)) {
         return token_reply(Err((
@@ -460,4 +679,150 @@ async fn revoke(
         app.auth.revoke(t);
     }
     StatusCode::OK
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ip_net_parsing_and_matching() {
+        let v4_host = IpNet::parse("127.0.0.1").unwrap();
+        assert!(v4_host.contains("127.0.0.1".parse().unwrap()));
+        assert!(v4_host.contains("::ffff:127.0.0.1".parse().unwrap()));
+        assert!(!v4_host.contains("127.0.0.2".parse().unwrap()));
+
+        let v4_cidr = IpNet::parse("172.16.0.0/12").unwrap();
+        assert!(v4_cidr.contains("172.16.0.1".parse().unwrap()));
+        assert!(v4_cidr.contains("172.31.255.254".parse().unwrap()));
+        assert!(!v4_cidr.contains("172.32.0.1".parse().unwrap()));
+
+        let v4_zero = IpNet::parse("0.0.0.0/0").unwrap();
+        assert!(v4_zero.contains("203.0.113.5".parse().unwrap()));
+
+        let v6_host = IpNet::parse("::1/128").unwrap();
+        assert!(v6_host.contains("::1".parse().unwrap()));
+        assert!(!v6_host.contains("::2".parse().unwrap()));
+
+        let v6_cidr = IpNet::parse("fd00::/8").unwrap();
+        assert!(v6_cidr.contains("fd12:3456::1".parse().unwrap()));
+        assert!(!v6_cidr.contains("fe80::1".parse().unwrap()));
+
+        assert!(IpNet::parse("not-an-ip").is_err());
+        assert!(IpNet::parse("127.0.0.1/33").is_err());
+        assert!(IpNet::parse("::1/129").is_err());
+    }
+
+    #[test]
+    fn load_storage_http_matches_ha_fixture() {
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../compat/fixtures/step3/http-proxy.json"
+        ))
+        .unwrap();
+        let dir = std::env::temp_dir().join(format!("lean-home-http-{}", auth::random_hex(8)));
+        let storage = dir.join(".storage");
+        std::fs::create_dir_all(&storage).unwrap();
+
+        // Missing file -> defaults.
+        let def = HttpConfig::load(&dir).unwrap();
+        assert!(!def.use_x_forwarded_for);
+        assert!(def.trusted_proxies.is_empty());
+
+        // v3.1 after_promote_pending from HA fixture.
+        std::fs::write(
+            storage.join("http"),
+            fixture["storage_http"]["after_promote_pending"].to_string(),
+        )
+        .unwrap();
+        let cfg = HttpConfig::load(&dir).unwrap();
+        assert!(cfg.use_x_forwarded_for);
+        assert_eq!(cfg.trusted_proxies.len(), 3);
+        assert!(cfg.is_trusted("127.0.0.1".parse().unwrap()));
+        assert!(cfg.is_trusted("172.20.0.5".parse().unwrap()));
+        assert!(cfg.is_trusted("::1".parse().unwrap()));
+        assert!(!cfg.is_trusted("8.8.8.8".parse().unwrap()));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn forwarded_middleware_matches_ha_fixture() {
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../compat/fixtures/step3/http-proxy.json"
+        ))
+        .unwrap();
+        let peer: IpAddr = "127.0.0.1".parse().unwrap();
+
+        let run_group = |cfg: &HttpConfig, cases: &[Value]| {
+            for case in cases {
+                let name = case["name"].as_str().unwrap();
+                let mut headers = HeaderMap::new();
+                for pair in case["headers"].as_array().unwrap() {
+                    let k = HeaderName::from_bytes(pair[0].as_str().unwrap().as_bytes()).unwrap();
+                    let v = pair[1].as_str().unwrap().parse().unwrap();
+                    headers.append(k, v);
+                }
+                let expected_status = case["status"].as_u64().unwrap();
+                let res = resolve_forwarded(cfg, peer, &headers);
+                if expected_status == 400 {
+                    assert!(res.is_err(), "case {name}: expected 400, got {res:?}");
+                } else {
+                    let info = res.unwrap_or_else(|_| panic!("case {name}: expected 200"));
+                    let body = &case["body"];
+                    assert_eq!(
+                        info.remote.to_string(),
+                        body["remote"].as_str().unwrap(),
+                        "case {name}: remote mismatch"
+                    );
+                    if let Some(scheme) = &info.scheme {
+                        assert_eq!(
+                            scheme,
+                            body["scheme"].as_str().unwrap(),
+                            "case {name}: scheme mismatch"
+                        );
+                    }
+                    if let Some(host) = &info.host {
+                        assert_eq!(
+                            host,
+                            body["host"].as_str().unwrap(),
+                            "case {name}: host mismatch"
+                        );
+                    }
+                }
+            }
+        };
+
+        let disabled = HttpConfig {
+            use_x_forwarded_for: false,
+            trusted_proxies: vec![IpNet::parse("127.0.0.1").unwrap()],
+        };
+        run_group(
+            &disabled,
+            fixture["forwarded"]["use_x_forwarded_for_false"]
+                .as_array()
+                .unwrap(),
+        );
+
+        let untrusted = HttpConfig {
+            use_x_forwarded_for: true,
+            trusted_proxies: vec![IpNet::parse("10.0.0.0/8").unwrap()],
+        };
+        run_group(
+            &untrusted,
+            fixture["forwarded"]["untrusted_peer"].as_array().unwrap(),
+        );
+
+        let trusted = HttpConfig {
+            use_x_forwarded_for: true,
+            trusted_proxies: vec![
+                IpNet::parse("127.0.0.1").unwrap(),
+                IpNet::parse("10.0.0.0/8").unwrap(),
+                IpNet::parse("172.16.0.0/12").unwrap(),
+            ],
+        };
+        run_group(
+            &trusted,
+            fixture["forwarded"]["trusted_peer"].as_array().unwrap(),
+        );
+    }
 }
