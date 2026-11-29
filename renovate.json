@@ -12,6 +12,13 @@
       "matchManagers": [
         "cargo"
       ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
       "groupName": "rust crates",
       "groupSlug": "rust-crates"
     }
