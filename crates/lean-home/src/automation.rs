@@ -1779,6 +1779,410 @@ pub(crate) async fn wait_for_triggers(
     }
 }
 
+/// Spawn persistent trigger listeners (used by trigger-based template entities).
+pub(crate) fn spawn_triggers(
+    app: &Arc<App>,
+    triggers: &ParsedTriggers,
+    on_fire: Arc<dyn Fn(Map<String, Value>, Context) + Send + Sync>,
+) -> Vec<AbortHandle> {
+    let mut handles = Vec::new();
+    let has_state_like = triggers.0.iter().any(|t| {
+        matches!(
+            t.kind,
+            Kind::State { .. } | Kind::NumericState { .. } | Kind::Template { .. }
+        )
+    });
+    if has_state_like {
+        let (mut rx, _) = app.states.subscribe();
+        let (app2, trigs, cb) = (app.clone(), triggers.0.clone(), on_fire.clone());
+        let mut numeric_armed: HashMap<(usize, String), bool> = HashMap::new();
+        let mut template_prev: HashMap<usize, TemplateState> = HashMap::new();
+        for (ti, t) in trigs.iter().enumerate() {
+            match &t.kind {
+                Kind::NumericState {
+                    entity_ids,
+                    above,
+                    below,
+                    attribute,
+                    value_template,
+                    ..
+                } => {
+                    for eid in entity_ids {
+                        let ok = numeric_value_from_states(
+                            &app2.states,
+                            eid,
+                            above.as_ref(),
+                            below.as_ref(),
+                            attribute.as_deref(),
+                            value_template.as_deref(),
+                        )
+                        .is_some_and(|v| v);
+                        numeric_armed.insert((ti, eid.clone()), ok);
+                    }
+                }
+                Kind::Template { value_template, .. } => {
+                    let st = match template::render(&app2.states, value_template, &json!({}), false)
+                    {
+                        Ok((text, listeners)) => TemplateState {
+                            prev: text.eq_ignore_ascii_case("true"),
+                            listeners,
+                        },
+                        Err(_) => TemplateState {
+                            prev: false,
+                            listeners: template::Listeners::default(),
+                        },
+                    };
+                    template_prev.insert(ti, st);
+                }
+                _ => {}
+            }
+        }
+        let h = tokio::spawn(async move {
+            let mut pending: HashMap<(usize, String), AbortHandle> = HashMap::new();
+            loop {
+                let change = match rx.recv().await {
+                    Ok(c) => c,
+                    Err(RecvError::Closed) => break,
+                    Err(RecvError::Lagged(_)) => continue,
+                };
+                let lifecycle = change.old.is_none() || change.new.is_none();
+                for (ti, t) in trigs.iter().enumerate() {
+                    match &t.kind {
+                        Kind::State { .. } => {
+                            let Some(StateMatch {
+                                mut data,
+                                old,
+                                new,
+                                attribute,
+                                keep_from,
+                                for_,
+                            }) = match_state(t, &change)
+                            else {
+                                continue;
+                            };
+                            let Some(for_) = for_ else {
+                                cb(data, change.context.clone());
+                                continue;
+                            };
+                            let mut scope = Map::new();
+                            scope.insert(
+                                "trigger".into(),
+                                json!({"platform": "state", "entity_id": &*change.entity_id,
+                                    "from_state": data["from_state"], "to_state": data["to_state"]}),
+                            );
+                            let Ok(secs) = render_complex(&app2.states, for_, &scope)
+                                .and_then(|v| time_period(&v))
+                            else {
+                                continue;
+                            };
+                            data.insert(
+                                "for".into(),
+                                json!({"__type": "<class 'datetime.timedelta'>", "total_seconds": secs}),
+                            );
+                            let same = {
+                                let attribute = attribute.clone();
+                                move |s: &crate::state::State| {
+                                    let cur = match &attribute {
+                                        None => Value::String(s.state.clone()),
+                                        Some(a) => {
+                                            s.attributes.get(a).cloned().unwrap_or(Value::Null)
+                                        }
+                                    };
+                                    if keep_from { cur != old } else { cur == new }
+                                }
+                            };
+                            let (mut rx2, _) = app2.states.subscribe();
+                            let (entity, ctx, cb2) =
+                                (change.entity_id.clone(), change.context.clone(), cb.clone());
+                            let handle = tokio::spawn(async move {
+                                let deadline =
+                                    tokio::time::Instant::now() + Duration::from_secs_f64(secs);
+                                loop {
+                                    tokio::select! {
+                                        _ = tokio::time::sleep_until(deadline) => break,
+                                        r = rx2.recv() => match r {
+                                            Ok(c) if c.entity_id == entity => {
+                                                if !c.new.as_deref().is_some_and(&same) {
+                                                    return;
+                                                }
+                                            }
+                                            Err(RecvError::Closed) => return,
+                                            _ => {}
+                                        },
+                                    }
+                                }
+                                cb2(data, ctx);
+                            });
+                            if let Some(old_h) = pending.insert(
+                                (t.idx, change.entity_id.to_string()),
+                                handle.abort_handle(),
+                            ) {
+                                old_h.abort();
+                            }
+                        }
+                        Kind::NumericState {
+                            entity_ids,
+                            above,
+                            below,
+                            attribute,
+                            value_template,
+                            ..
+                        } => {
+                            if !entity_ids.iter().any(|e| e == &*change.entity_id) {
+                                continue;
+                            }
+                            let ok = numeric_value_from_states(
+                                &app2.states,
+                                &change.entity_id,
+                                above.as_ref(),
+                                below.as_ref(),
+                                attribute.as_deref(),
+                                value_template.as_deref(),
+                            )
+                            .is_some_and(|v| v);
+                            let prev = numeric_armed
+                                .insert((ti, change.entity_id.to_string()), ok)
+                                .unwrap_or(false);
+                            if !prev && ok {
+                                let mut data = t.data("numeric_state");
+                                data.insert("entity_id".into(), (*change.entity_id).into());
+                                data.insert(
+                                    "from_state".into(),
+                                    change.old.as_ref().map(|s| s.json()).into(),
+                                );
+                                data.insert(
+                                    "to_state".into(),
+                                    change.new.as_ref().map(|s| s.json()).into(),
+                                );
+                                data.insert("below".into(), below.clone().unwrap_or(Value::Null));
+                                data.insert("above".into(), above.clone().unwrap_or(Value::Null));
+                                cb(data, change.context.clone());
+                            }
+                        }
+                        Kind::Template { value_template, .. } => {
+                            let should_eval = template_prev.get(&ti).is_some_and(|st| {
+                                st.listeners.matches(&change.entity_id, lifecycle)
+                            });
+                            if !should_eval {
+                                continue;
+                            }
+                            let next = match template::render(
+                                &app2.states,
+                                value_template,
+                                &json!({}),
+                                false,
+                            ) {
+                                Ok((text, listeners)) => TemplateState {
+                                    prev: text.eq_ignore_ascii_case("true"),
+                                    listeners,
+                                },
+                                Err(_) => TemplateState {
+                                    prev: false,
+                                    listeners: template::Listeners::default(),
+                                },
+                            };
+                            let was = template_prev
+                                .insert(ti, next.clone())
+                                .is_some_and(|p| p.prev);
+                            if !was && next.prev {
+                                let mut data = t.data("template");
+                                data.insert("entity_id".into(), (*change.entity_id).into());
+                                data.insert(
+                                    "from_state".into(),
+                                    change.old.as_ref().map(|s| s.json()).into(),
+                                );
+                                data.insert(
+                                    "to_state".into(),
+                                    change.new.as_ref().map(|s| s.json()).into(),
+                                );
+                                cb(data, change.context.clone());
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        });
+        handles.push(h.abort_handle());
+    }
+    if triggers
+        .0
+        .iter()
+        .any(|t| matches!(t.kind, Kind::Event { .. }))
+    {
+        let mut ev_rx = app.states.subscribe_events();
+        let (states, trigs, cb) = (app.states.clone(), triggers.0.clone(), on_fire.clone());
+        let h = tokio::spawn(async move {
+            let empty = Map::new();
+            loop {
+                let ev = match ev_rx.recv().await {
+                    Ok(e) => e,
+                    Err(RecvError::Closed) => break,
+                    Err(RecvError::Lagged(_)) => continue,
+                };
+                for t in trigs.iter() {
+                    if let Some(data) = match_event(t, &ev, &states, &empty) {
+                        cb(data, ev.context.clone());
+                    }
+                }
+            }
+        });
+        handles.push(h.abort_handle());
+    }
+    for (ti, t) in triggers.0.iter().enumerate() {
+        match &t.kind {
+            Kind::HomeAssistant {
+                event: HaEvent::Start,
+            } => {
+                on_fire(ha_event_data(t, HaEvent::Start), Context::new(None));
+            }
+            Kind::Mqtt { topic, qos, .. } => {
+                if let Some(mqtt) = app.mqtt.get() {
+                    let mut rx = mqtt.subscribe_for(topic, *qos);
+                    let (states, trigs, cb) =
+                        (app.states.clone(), triggers.0.clone(), on_fire.clone());
+                    let h = tokio::spawn(async move {
+                        let empty = Map::new();
+                        loop {
+                            let msg = match rx.recv().await {
+                                Ok(m) => m,
+                                Err(RecvError::Closed) => break,
+                                Err(RecvError::Lagged(_)) => continue,
+                            };
+                            if let Some(data) =
+                                match_mqtt(&trigs[ti], &msg, &states, &empty, &|_| {})
+                            {
+                                cb(data, Context::new(None));
+                            }
+                        }
+                    });
+                    handles.push(h.abort_handle());
+                }
+            }
+            Kind::Time { at, weekdays } => {
+                for &at in at {
+                    let (app2, trigs, weekdays, cb) = (
+                        app.clone(),
+                        triggers.0.clone(),
+                        weekdays.clone(),
+                        on_fire.clone(),
+                    );
+                    let h = tokio::spawn(async move {
+                        let tz = &app2.config.core.tz;
+                        let mut after = Utc::now();
+                        loop {
+                            let next = next_time(tz, Utc::now().max(after), at);
+                            let left = (next - Utc::now()).to_std().unwrap_or_default();
+                            if left > Duration::from_secs(60) {
+                                tokio::time::sleep(Duration::from_secs(60)).await;
+                                continue;
+                            }
+                            tokio::time::sleep(left).await;
+                            after = next;
+                            let local = next + tz.offset(next);
+                            if let Some(days) = &weekdays
+                                && !days.iter().any(|d| {
+                                    *d == WEEKDAYS[local.weekday().num_days_from_monday() as usize]
+                                })
+                            {
+                                continue;
+                            }
+                            let mut data = trigs[ti].data("time");
+                            data.insert(
+                                "now".into(),
+                                Utc::now()
+                                    .with_timezone(&tz.offset(Utc::now()))
+                                    .format("%Y-%m-%dT%H:%M:%S%.6f%:z")
+                                    .to_string()
+                                    .into(),
+                            );
+                            data.insert("description".into(), "time".into());
+                            data.insert("entity_id".into(), Value::Null);
+                            cb(data, Context::new(None));
+                        }
+                    });
+                    handles.push(h.abort_handle());
+                }
+            }
+            Kind::Sun { event, offset } => {
+                let (app2, trigs, cb, event, offset) = (
+                    app.clone(),
+                    triggers.0.clone(),
+                    on_fire.clone(),
+                    *event,
+                    *offset,
+                );
+                let h = tokio::spawn(async move {
+                    let mut after = Utc::now();
+                    loop {
+                        let core = &app2.config.core;
+                        let obs = sun::Observer::from_core(core);
+                        let Some(next) = sun::event_next(obs, event, after, offset, &core.tz)
+                        else {
+                            return;
+                        };
+                        let left = (next - Utc::now()).to_std().unwrap_or_default();
+                        if left > Duration::from_secs(60) {
+                            tokio::time::sleep(Duration::from_secs(60)).await;
+                            continue;
+                        }
+                        tokio::time::sleep(left).await;
+                        after = next + chrono::Duration::seconds(1);
+                        let mut data = trigs[ti].data("sun");
+                        data.insert("event".into(), event.as_str().into());
+                        data.insert(
+                            "offset".into(),
+                            json!({"__type": "<class 'datetime.timedelta'>", "total_seconds": offset.num_seconds() as f64}),
+                        );
+                        data.insert("description".into(), event.as_str().into());
+                        cb(data, Context::new(None));
+                    }
+                });
+                handles.push(h.abort_handle());
+            }
+            _ => {}
+        }
+    }
+    handles
+}
+
+fn numeric_value_from_states(
+    states: &Arc<States>,
+    entity_id: &str,
+    above: Option<&Value>,
+    below: Option<&Value>,
+    attribute: Option<&str>,
+    value_template: Option<&str>,
+) -> Option<bool> {
+    let s = states.get(entity_id)?;
+    let raw = match attribute {
+        Some(a) => s.attributes.get(a)?,
+        None => &Value::String(s.state.clone()),
+    };
+    let val = if let Some(tpl) = value_template {
+        let vars = json!({"state": s.json(), "value": raw});
+        let (text, _) = template::render(states, tpl, &vars, false).ok()?;
+        text.trim().parse::<f64>().ok()?
+    } else {
+        match raw {
+            Value::Number(n) => n.as_f64()?,
+            Value::String(s) => s.trim().parse::<f64>().ok()?,
+            _ => return None,
+        }
+    };
+    let above_ok = match above {
+        Some(Value::Number(n)) => val > n.as_f64()?,
+        Some(Value::String(s)) => val > s.trim().parse::<f64>().ok()?,
+        _ => true,
+    };
+    let below_ok = match below {
+        Some(Value::Number(n)) => val < n.as_f64()?,
+        Some(Value::String(s)) => val < s.trim().parse::<f64>().ok()?,
+        _ => true,
+    };
+    Some(above_ok && below_ok)
+}
+
 /// The first instant after `after` whose wall-clock time in `tz` is `at`.
 // shortcut: at a DST change, a repeated time fires at its first occurrence and a skipped one an
 // hour later (02:30 at 03:30), unchecked against HA; check with a recording across a change.

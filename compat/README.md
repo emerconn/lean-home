@@ -200,3 +200,15 @@ and state/brightness aggregation). `helpers.rs` and `group.rs` replay it in unit
 docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-helpers.py \
   > compat/fixtures/step3/helpers-groups.json
 ```
+
+## Step 3 template entities fixture
+
+`fixtures/step3/template-entities.json` records real HA 2026.11.2 behavior for state-based
+`template:` `sensor` and `binary_sensor` (availability, dynamic icon, attributes, `unavailable`
+transitions) and trigger-based `template:` entities (`this.state`, `trigger.to_state`).
+`template_entity.rs` replays it in `step3_template_entities_replay_ha_recording`. Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-template-entities.py \
+  > compat/fixtures/step3/template-entities.json
+```

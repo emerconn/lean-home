@@ -31,6 +31,8 @@ pub struct Config {
     pub input_texts: Map<String, Value>,
     /// `input_datetime:` / `input_datetime <label>:`, merged by object id.
     pub input_datetimes: Map<String, Value>,
+    /// Every `template:` / `template <label>:` entry, in file order.
+    pub templates: Vec<Value>,
 }
 
 /// HA's `Config` location and units (`core_config.py`), with its defaults.
@@ -304,6 +306,12 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 Value::Null => {}
                 v => config.persons.push(v.clone()),
             }
+        } else if domain_key(key, "template") {
+            match value {
+                Value::Array(a) => config.templates.extend(a.iter().cloned()),
+                Value::Null => {}
+                v => config.templates.push(v.clone()),
+            }
         } else {
             let target = [
                 ("script", &mut config.scripts),
@@ -330,11 +338,12 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
 
 /// How HA merges a package's domain into the main config: a list domain's entries are appended,
 /// a dict domain's keys merged (each integration says which; `PACKAGE_MERGE_HINT`).
-// shortcut: only the domains lean-home reads are merged (`automation`, `zone`, `person` lists,
-// `script` and `input_*` dicts); the others stay in the packages, which nothing reads yet. Add each with its integration.
+// shortcut: only the domains lean-home reads are merged (`automation`, `zone`, `person`,
+// `template` lists, `script` and `input_*` dicts); the others stay in the packages, which nothing
+// reads yet. Add each with its integration.
 fn merge_hint(domain: &str) -> Option<bool> {
     match domain {
-        "automation" | "zone" | "person" => Some(true),
+        "automation" | "zone" | "person" | "template" => Some(true),
         "script" | "input_boolean" | "input_select" | "input_number" | "input_text"
         | "input_datetime" => Some(false),
         _ => None,
