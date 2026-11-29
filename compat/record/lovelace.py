@@ -8,7 +8,7 @@
 
 Usage (inside ghcr.io/home-assistant/home-assistant:2026.11.2):
   docker run --rm -i --entrypoint python3 ghcr.io/home-assistant/home-assistant:2026.11.2 - \
-    < compat/record-step3-lovelace.py > compat/fixtures/step3/lovelace-local.json
+    < compat/record/lovelace.py > compat/fixtures/lovelace/cases.json
 """
 
 import asyncio

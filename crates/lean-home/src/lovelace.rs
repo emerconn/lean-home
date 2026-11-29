@@ -373,10 +373,9 @@ mod tests {
         let storage = dir.join(".storage");
         std::fs::create_dir_all(&storage).unwrap();
 
-        let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/lovelace-local.json"
-        ))
-        .unwrap();
+        let fixture: Value =
+            serde_json::from_str(include_str!("../../../compat/fixtures/lovelace/cases.json"))
+                .unwrap();
         std::fs::write(
             storage.join("lovelace"),
             fixture["storage_files"]["lovelace"].to_string(),

@@ -1998,7 +1998,7 @@ pub(crate) mod tests {
     #[tokio::test(start_paused = true)]
     async fn pr3_actions_and_events_replay_like_ha() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step2/pr3-actions-events.json"
+            "../../../compat/fixtures/actions-events/cases.json"
         ))
         .unwrap();
 

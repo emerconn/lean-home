@@ -20,7 +20,7 @@ matches HA's `forwarded_middleware`:
   `/auth/login_flow` (`LoginGuard` backoff and flow IP binding), and `/auth/token` (`last_used_ip`)
   use the real client address.
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/http-proxy.json` (`compat/record-step3-http.py`)
+Checked against HA 2026.11.2's `compat/fixtures/http-proxy/cases.json` (`compat/record/http-proxy.py`)
 in `http::tests` and over real sockets in `e2e_tests::login_backoff_behind_trusted_proxy`.
 Binary size and memory measurements were not taken for this PR.
 
@@ -41,8 +41,8 @@ Binary size and memory measurements were not taken for this PR.
   `ServeDir` (with path traversal protection returning 404 and `Cache-Control: public,
   max-age=2678400` on successful responses).
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/lovelace-local.json`
-(`compat/record-step3-lovelace.py`) in `lovelace::tests::storage_files_load_and_persist_like_ha`
+Checked against HA 2026.11.2's `compat/fixtures/lovelace/cases.json`
+(`compat/record/lovelace.py`) in `lovelace::tests::storage_files_load_and_persist_like_ha`
 and over real HTTP/WebSocket in `e2e_tests::lovelace_and_local_match_ha_recording`. Binary size and
 memory measurements were not taken for this PR.
 
@@ -64,8 +64,8 @@ memory measurements were not taken for this PR.
   implements `person/{list,create,update,delete}` WS commands, and listens to `device_tracker.*`
   state changes to update `person.*` states/attributes and `zone.*` `persons` lists/counts.
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/sun-person-zone.json`
-(`compat/record-step3-sun-person-zone.py`) in `sun::tests::sun_entities_match_ha_step3_fixture` and
+Checked against HA 2026.11.2's `compat/fixtures/sun-person-zone/cases.json`
+(`compat/record/sun-person-zone.py`) in `sun::tests::sun_entities_match_ha_step3_fixture` and
 `person::tests::person_and_zone_match_ha_step3_fixture`. Binary size and memory measurements were
 not taken for this PR.
 
@@ -91,8 +91,8 @@ not taken for this PR.
   `supported_features`, subscribes to member `state_changed` events to recompute on changes, and
   forwards `light.{turn_on,turn_off,toggle}` calls to member lights.
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/helpers-groups.json`
-(`compat/record-step3-helpers.py`) in `helpers::tests::replay_helpers_fixture` and
+Checked against HA 2026.11.2's `compat/fixtures/helpers-groups/cases.json`
+(`compat/record/helpers-groups.py`) in `helpers::tests::replay_helpers_fixture` and
 `group::tests::replay_light_group_fixture`, plus `group::tests::light_group_service_forwarding`.
 Binary size and memory measurements were not taken for this PR.
 
@@ -108,8 +108,8 @@ Binary size and memory measurements were not taken for this PR.
   timers when `listeners.time` is set); trigger-based entities start at `unknown` (or restored
   state) and update when their triggers fire.
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/template-entities.json`
-(`compat/record-step3-template-entities.py`) in
+Checked against HA 2026.11.2's `compat/fixtures/template-entities/cases.json`
+(`compat/record/template-entities.py`) in
 `template_entity::tests::step3_template_entities_replay_ha_recording` and
 `template_entity::tests::package_merge_and_trigger_condition`. Binary size and memory
 measurements were not taken for this PR.
@@ -137,8 +137,8 @@ measurements were not taken for this PR.
   auth, `verify_ssl`, `timeout`) with `return_response` support (`content`, `status`, `headers`),
   and supports `homeassistant.update_entity` for on-demand refreshes.
 
-Checked against HA 2026.11.2's `compat/fixtures/step3/command-rest.json`
-(`compat/record-step3-command-rest.py`) in `rest::tests::replay_command_rest_fixture_matches_ha`
+Checked against HA 2026.11.2's `compat/fixtures/command-rest/cases.json`
+(`compat/record/command-rest.py`) in `rest::tests::replay_command_rest_fixture_matches_ha`
 (against a local `axum` mock HTTP server), plus `rest::tests::rest_post_basic_auth_and_jsonpath` and
 `command_line::tests::timeout_and_availability`. Binary size and memory measurements were not taken
 for this PR.

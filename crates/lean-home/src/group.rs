@@ -286,7 +286,7 @@ mod tests {
     #[test]
     fn replay_light_group_fixture() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/helpers-groups.json"
+            "../../../compat/fixtures/helpers-groups/cases.json"
         ))
         .unwrap();
 

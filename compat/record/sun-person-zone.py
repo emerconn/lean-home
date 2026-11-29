@@ -7,7 +7,7 @@
 
 Usage (inside ghcr.io/home-assistant/home-assistant:2026.11.2):
   docker run --rm -i --entrypoint python3 ghcr.io/home-assistant/home-assistant:2026.11.2 - \
-    < compat/record-step3-sun-person-zone.py > compat/fixtures/step3/sun-person-zone.json
+    < compat/record/sun-person-zone.py > compat/fixtures/sun-person-zone/cases.json
 """
 
 import asyncio

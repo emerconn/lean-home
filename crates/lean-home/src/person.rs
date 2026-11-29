@@ -424,7 +424,7 @@ mod tests {
     fn person_and_zone_match_ha_step3_fixture() {
         let raw = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../compat/fixtures/step3/sun-person-zone.json"
+            "/../../compat/fixtures/sun-person-zone/cases.json"
         ))
         .expect("read sun-person-zone.json");
         let fix: Value = serde_json::from_str(&raw).expect("parse sun-person-zone.json");

@@ -818,7 +818,7 @@ mod tests {
     #[tokio::test]
     async fn step3_template_entities_replay_ha_recording() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/template-entities.json"
+            "../../../compat/fixtures/template-entities/cases.json"
         ))
         .unwrap();
         let (app, dir) = test_app(

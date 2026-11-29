@@ -52,16 +52,16 @@ All recorded from `HA_IMAGE` with `HA_FRONTEND`; see [`compat/README.md`](../com
 | `compat/fixtures/automations/*.saved.yaml` | `compat/capture-mqtt.sh automations` (the files the editors saved) | |
 | `compat/fixtures/yaml-dump/cases.jsonl` | `compat/yaml-dump-cases.py` in the HA image (annotatedyaml's `dump`, libyaml) ([command](../compat/README.md#yaml-dump-cases)) | |
 | `compat/fixtures/templates/cases.jsonl` | `compat/template-cases.py` in the HA image, from HA's `tests/helpers/template/` at `HA_VERSION` ([command](../compat/README.md#template-cases)) | The HA Core repo at that tag |
-| `compat/fixtures/step3/http-proxy.json` | `compat/record-step3-http.py` in the HA image ([command](../compat/README.md#step-3-http-proxy-fixture)) | |
-| `compat/fixtures/step3/lovelace-local.json` | `compat/record-step3-lovelace.py` in the HA image ([command](../compat/README.md#step-3-lovelace-and-local-fixture)) | |
-| `compat/fixtures/step3/sun-person-zone.json` | `compat/record-step3-sun-person-zone.py` in the HA image ([command](../compat/README.md#step-3-sun-person-and-zone-fixture)) | |
-| `compat/fixtures/step3/helpers-groups.json` | `compat/record-step3-helpers.py` in the HA image ([command](../compat/README.md#step-3-helpers--light-groups)) | |
-| `compat/fixtures/step2/pr2-triggers-conditions.json` | `compat/record-pr2.py` in the HA image ([command](../compat/README.md#step-2-trigger-and-condition-cases)) | |
-| `compat/fixtures/step2/pr3-actions-events.json` | `compat/record-pr3.py` in the HA image | |
-| `compat/fixtures/step2/pr4-blueprints.json` | `compat/record-pr4.py` in the HA image ([command](../compat/README.md#blueprints)) | |
-| `compat/fixtures/step2/pr5-sun.json` | `compat/record-pr5.py` in the HA image ([command](../compat/README.md#step-2-sun-fixture)) | |
-| `compat/fixtures/step3/template-entities.json` | `compat/record-step3-template-entities.py` in the HA image ([command](../compat/README.md#step-3-template-entities-fixture)) | |
-| `compat/fixtures/step3/command-rest.json` | `compat/record-step3-command-rest.py` in the HA image ([command](../compat/README.md#step-3-command_line-rest-and-rest_command)) | |
+| `compat/fixtures/http-proxy/cases.json` | `compat/record/http-proxy.py` in the HA image ([command](../compat/README.md#http-proxy-and-ip-ban-cases)) | |
+| `compat/fixtures/lovelace/cases.json` | `compat/record/lovelace.py` in the HA image ([command](../compat/README.md#lovelace-and-local-cases)) | |
+| `compat/fixtures/sun-person-zone/cases.json` | `compat/record/sun-person-zone.py` in the HA image ([command](../compat/README.md#sun-person-and-zone-cases)) | |
+| `compat/fixtures/helpers-groups/cases.json` | `compat/record/helpers-groups.py` in the HA image ([command](../compat/README.md#helpers-and-light-groups)) | |
+| `compat/fixtures/triggers-conditions/cases.json` | `compat/record/triggers-conditions.py` in the HA image ([command](../compat/README.md#trigger-and-condition-cases)) | |
+| `compat/fixtures/actions-events/cases.json` | `compat/record/actions-events.py` in the HA image | |
+| `compat/fixtures/blueprints/cases.json` | `compat/record/blueprints.py` in the HA image ([command](../compat/README.md#blueprints)) | |
+| `compat/fixtures/sun/cases.json` | `compat/record/sun.py` in the HA image ([command](../compat/README.md#sun-trigger-and-condition-cases)) | |
+| `compat/fixtures/template-entities/cases.json` | `compat/record/template-entities.py` in the HA image ([command](../compat/README.md#template-entities)) | |
+| `compat/fixtures/command-rest/cases.json` | `compat/record/command-rest.py` in the HA image ([command](../compat/README.md#command-line-rest-and-rest_command)) | |
 
 ### Code that follows upstream source
 

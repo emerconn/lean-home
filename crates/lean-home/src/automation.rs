@@ -2991,7 +2991,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn pr2_triggers_replay_ha_recording() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step2/pr2-triggers-conditions.json"
+            "../../../compat/fixtures/triggers-conditions/cases.json"
         ))
         .unwrap();
 

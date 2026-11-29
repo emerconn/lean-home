@@ -731,7 +731,7 @@ mod tests {
     #[test]
     fn load_storage_http_matches_ha_fixture() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/http-proxy.json"
+            "../../../compat/fixtures/http-proxy/cases.json"
         ))
         .unwrap();
         let dir = std::env::temp_dir().join(format!("lean-home-http-{}", auth::random_hex(8)));
@@ -763,7 +763,7 @@ mod tests {
     #[test]
     fn forwarded_middleware_matches_ha_fixture() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/http-proxy.json"
+            "../../../compat/fixtures/http-proxy/cases.json"
         ))
         .unwrap();
         let peer: IpAddr = "127.0.0.1".parse().unwrap();

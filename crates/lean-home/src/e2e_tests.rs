@@ -624,10 +624,8 @@ async fn lovelace_and_local_match_ha_recording() {
         .unwrap();
     });
 
-    let fixture: Value = serde_json::from_str(include_str!(
-        "../../../compat/fixtures/step3/lovelace-local.json"
-    ))
-    .unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../compat/fixtures/lovelace/cases.json")).unwrap();
 
     // 1. /local/* HTTP serving against HA recording.
     for case in fixture["local_http"].as_array().unwrap() {

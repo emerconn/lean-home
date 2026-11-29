@@ -698,7 +698,7 @@ mod tests {
     #[tokio::test]
     async fn replay_command_rest_fixture_matches_ha() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step3/command-rest.json"
+            "../../../compat/fixtures/command-rest/cases.json"
         ))
         .unwrap();
 
