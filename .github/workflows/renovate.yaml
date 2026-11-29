@@ -32,7 +32,7 @@ jobs:
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
       # self-hosted Renovate CLI
       - name: Run Renovate
-        uses: renovatebot/github-action@v46
+        uses: renovatebot/github-action@v46.3.15
         with:
           token: ${{ steps.token.outputs.token }}
         env:
