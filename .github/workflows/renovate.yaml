@@ -6,6 +6,17 @@ on:
   workflow_dispatch:
   issues:
     types: [edited]
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "Dockerfile"
+      - "compat/versions.env"
+      - "renovate.json"
+      - ".github/workflows/**"
 
 permissions:
   contents: read
