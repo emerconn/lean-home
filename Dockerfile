@@ -38,7 +38,7 @@ RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip
  && rm -rf frontend_es5 \
  && find . -name '*.map' -delete -o -name '*.map.gz' -delete -o -name '*.map.br' -delete \
  && find frontend_latest static -name '*.br' -delete \
- && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do [ -f "$f.gz" ] && rm "$f"; done' _ {} +
+ && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do if [ -f "$f.gz" ]; then rm "$f"; fi; done' _ {} +
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
