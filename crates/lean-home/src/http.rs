@@ -291,6 +291,21 @@ pub fn router(app: Arc<App>, frontend: &Path) -> Router {
             .precompressed_gzip();
         r = r.nest_service(&format!("/{d}"), dir);
     }
+    let local_dir = ServeDir::new(app.config_dir.join("www"));
+    r = r.nest_service(
+        "/local",
+        axum::routing::get_service(local_dir).layer(axum::middleware::map_response(
+            |mut resp: Response| async move {
+                if resp.status().is_success() || resp.status() == StatusCode::NOT_MODIFIED {
+                    resp.headers_mut().insert(
+                        header::CACHE_CONTROL,
+                        header::HeaderValue::from_static("public, max-age=2678400"),
+                    );
+                }
+                resp
+            },
+        )),
+    );
     r.layer(middleware::from_fn_with_state(
         app.clone(),
         forwarded_middleware,

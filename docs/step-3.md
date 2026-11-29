@@ -23,3 +23,25 @@ matches HA's `forwarded_middleware`:
 Checked against HA 2026.11.2's `compat/fixtures/step3/http-proxy.json` (`compat/record-step3-http.py`)
 in `http::tests` and over real sockets in `e2e_tests::login_backoff_behind_trusted_proxy`.
 Binary size and memory measurements were not taken for this PR.
+
+## Storage dashboards and `/local`
+
+(Done: `crates/lean-home/src/lovelace.rs`, `crates/lean-home/src/ws.rs`, `crates/lean-home/src/http.rs`,
+`crates/lean-home/src/main.rs`.)
+
+- **Storage dashboards & resources (`lovelace.rs`, `ws.rs`)**: loads and atomically persists
+  `.storage/lovelace`, `.storage/lovelace.<id>`, `.storage/lovelace_dashboards`, and
+  `.storage/lovelace_resources` (`version: 1, minor_version: 1`), implements `lovelace/info`,
+  `lovelace/config` (`get`/`save`/`delete`), `lovelace/dashboards/{list,create,update,delete}`
+  (with `slugify` dashboard IDs and admin-only mutations), and
+  `lovelace/resources{,/create,/update,/delete}` (32-hex IDs, `res_type` -> `type`), fires
+  `lovelace_updated` on config save/delete, and registers storage dashboards in `get_panels`
+  (filtering `require_admin` panels for non-admins).
+- **`/local` static serving (`http.rs`)**: serves `config_dir/www/` under `/local` via
+  `ServeDir` (with path traversal protection returning 404 and `Cache-Control: public,
+  max-age=2678400` on successful responses).
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/lovelace-local.json`
+(`compat/record-step3-lovelace.py`) in `lovelace::tests::storage_files_load_and_persist_like_ha`
+and over real HTTP/WebSocket in `e2e_tests::lovelace_and_local_match_ha_recording`. Binary size and
+memory measurements were not taken for this PR.

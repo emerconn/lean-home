@@ -1,0 +1,385 @@
+{
+  "ha_version": "2026.11.2",
+  "local_http": [
+    {
+      "path": "/local/hello.txt",
+      "status": 200,
+      "content_type": "text/plain",
+      "cache_control": "public, max-age=2678400",
+      "body": "hello from www\n"
+    },
+    {
+      "path": "/local/sub/card.js",
+      "status": 200,
+      "content_type": "text/javascript",
+      "cache_control": "public, max-age=2678400",
+      "body": "export const version = 1;\n"
+    },
+    {
+      "path": "/local/missing.txt",
+      "status": 404,
+      "content_type": "text/plain",
+      "cache_control": "public, max-age=2678400",
+      "body": ""
+    },
+    {
+      "path": "/local/../configuration.yaml",
+      "status": 404,
+      "content_type": "text/plain; charset=utf-8",
+      "cache_control": null,
+      "body": "404: Not Found"
+    }
+  ],
+  "lovelace_ws": [
+    {
+      "name": "lovelace_info_initial",
+      "request": {
+        "type": "lovelace/info"
+      },
+      "response": {
+        "id": 1,
+        "type": "result",
+        "success": true,
+        "result": {
+          "resource_mode": "storage"
+        }
+      }
+    },
+    {
+      "name": "lovelace_config_missing_default",
+      "request": {
+        "type": "lovelace/config"
+      },
+      "response": {
+        "id": 2,
+        "type": "result",
+        "success": false,
+        "error": {
+          "code": "config_not_found",
+          "message": "No config found."
+        }
+      }
+    },
+    {
+      "name": "lovelace_config_save_default",
+      "request": {
+        "type": "lovelace/config/save",
+        "config": {
+          "title": "Home",
+          "views": [
+            {
+              "title": "Overview",
+              "path": "default_view",
+              "cards": [
+                {
+                  "type": "markdown",
+                  "content": "Hello"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": 3,
+        "type": "result",
+        "success": true,
+        "result": null
+      }
+    },
+    {
+      "name": "lovelace_config_get_default",
+      "request": {
+        "type": "lovelace/config"
+      },
+      "response": {
+        "id": 4,
+        "type": "result",
+        "success": true,
+        "result": {
+          "title": "Home",
+          "views": [
+            {
+              "title": "Overview",
+              "path": "default_view",
+              "cards": [
+                {
+                  "type": "markdown",
+                  "content": "Hello"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lovelace_dashboards_list_empty",
+      "request": {
+        "type": "lovelace/dashboards/list"
+      },
+      "response": {
+        "id": 5,
+        "type": "result",
+        "success": true,
+        "result": []
+      }
+    },
+    {
+      "name": "lovelace_dashboards_create",
+      "request": {
+        "type": "lovelace/dashboards/create",
+        "url_path": "custom-panel",
+        "title": "Custom Panel",
+        "icon": "mdi:view-dashboard",
+        "show_in_sidebar": true,
+        "require_admin": false
+      },
+      "response": {
+        "id": 6,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "custom_panel",
+          "url_path": "custom-panel",
+          "title": "Custom Panel",
+          "icon": "mdi:view-dashboard",
+          "show_in_sidebar": true,
+          "require_admin": false,
+          "mode": "storage"
+        }
+      }
+    },
+    {
+      "name": "lovelace_dashboards_list_one",
+      "request": {
+        "type": "lovelace/dashboards/list"
+      },
+      "response": {
+        "id": 7,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "custom_panel",
+            "url_path": "custom-panel",
+            "title": "Custom Panel",
+            "icon": "mdi:view-dashboard",
+            "show_in_sidebar": true,
+            "require_admin": false,
+            "mode": "storage"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lovelace_dashboards_update",
+      "request": {
+        "type": "lovelace/dashboards/update",
+        "dashboard_id": "custom_panel",
+        "title": "Custom Panel Updated",
+        "require_admin": true
+      },
+      "response": {
+        "id": 8,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "custom_panel",
+          "url_path": "custom-panel",
+          "title": "Custom Panel Updated",
+          "icon": "mdi:view-dashboard",
+          "show_in_sidebar": true,
+          "require_admin": true,
+          "mode": "storage"
+        }
+      }
+    },
+    {
+      "name": "lovelace_config_save_custom",
+      "request": {
+        "type": "lovelace/config/save",
+        "url_path": "custom-panel",
+        "config": {
+          "views": [
+            {
+              "title": "Custom",
+              "cards": []
+            }
+          ]
+        }
+      },
+      "response": {
+        "id": 9,
+        "type": "result",
+        "success": true,
+        "result": null
+      }
+    },
+    {
+      "name": "lovelace_config_get_custom",
+      "request": {
+        "type": "lovelace/config",
+        "url_path": "custom-panel"
+      },
+      "response": {
+        "id": 10,
+        "type": "result",
+        "success": true,
+        "result": {
+          "views": [
+            {
+              "title": "Custom",
+              "cards": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lovelace_resources_list_empty",
+      "request": {
+        "type": "lovelace/resources"
+      },
+      "response": {
+        "id": 11,
+        "type": "result",
+        "success": true,
+        "result": []
+      }
+    },
+    {
+      "name": "lovelace_resources_create",
+      "request": {
+        "type": "lovelace/resources/create",
+        "res_type": "module",
+        "url": "/local/sub/card.js"
+      },
+      "response": {
+        "id": 12,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "5fa34b86c7b34094bdf91f0df1c0876c",
+          "url": "/local/sub/card.js",
+          "type": "module"
+        }
+      }
+    },
+    {
+      "name": "lovelace_resources_list_one",
+      "request": {
+        "type": "lovelace/resources"
+      },
+      "response": {
+        "id": 13,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "5fa34b86c7b34094bdf91f0df1c0876c",
+            "url": "/local/sub/card.js",
+            "type": "module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lovelace_resources_update",
+      "request": {
+        "type": "lovelace/resources/update",
+        "resource_id": "5fa34b86c7b34094bdf91f0df1c0876c",
+        "res_type": "module",
+        "url": "/local/sub/card.js?v=2"
+      },
+      "response": {
+        "id": 14,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "5fa34b86c7b34094bdf91f0df1c0876c",
+          "url": "/local/sub/card.js?v=2",
+          "type": "module"
+        }
+      }
+    },
+    {
+      "name": "lovelace_resources_delete",
+      "request": {
+        "type": "lovelace/resources/delete",
+        "resource_id": "5fa34b86c7b34094bdf91f0df1c0876c"
+      },
+      "response": {
+        "id": 15,
+        "type": "result",
+        "success": true,
+        "result": null
+      }
+    },
+    {
+      "name": "lovelace_config_delete_custom",
+      "request": {
+        "type": "lovelace/config/delete",
+        "url_path": "custom-panel"
+      },
+      "response": {
+        "id": 16,
+        "type": "result",
+        "success": true,
+        "result": null
+      }
+    },
+    {
+      "name": "lovelace_dashboards_delete",
+      "request": {
+        "type": "lovelace/dashboards/delete",
+        "dashboard_id": "custom_panel"
+      },
+      "response": {
+        "id": 17,
+        "type": "result",
+        "success": true,
+        "result": null
+      }
+    }
+  ],
+  "storage_files": {
+    "lovelace": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "lovelace",
+      "data": {
+        "config": {
+          "title": "Home",
+          "views": [
+            {
+              "title": "Overview",
+              "path": "default_view",
+              "cards": [
+                {
+                  "type": "markdown",
+                  "content": "Hello"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "lovelace.custom_panel": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "lovelace.custom_panel",
+      "data": {
+        "config": {
+          "views": [
+            {
+              "title": "Custom",
+              "cards": []
+            }
+          ]
+        }
+      }
+    }
+  }
+}
