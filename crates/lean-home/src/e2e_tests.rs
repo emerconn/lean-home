@@ -585,3 +585,168 @@ async fn login_backoff_behind_trusted_proxy() {
 
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// Raw HTTP/1.1 request returning `(status, headers_lowercase, body)`.
+async fn http_raw(addr: SocketAddr, path: &str) -> (u16, String, String) {
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!("GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n");
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).await.unwrap();
+    let (head, body) = out.split_once("\r\n\r\n").unwrap();
+    let status = head[9..12].parse().unwrap();
+    (status, head.to_ascii_lowercase(), body.to_string())
+}
+
+#[tokio::test]
+async fn lovelace_and_local_match_ha_recording() {
+    let dir = fixture_dir();
+    std::fs::create_dir_all(dir.join("config/www/sub")).unwrap();
+    std::fs::write(dir.join("config/www/hello.txt"), "hello from www\n").unwrap();
+    std::fs::write(
+        dir.join("config/www/sub/card.js"),
+        "export const version = 1;\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("config/configuration.yaml"), "homeassistant:\n").unwrap();
+
+    let app =
+        Arc::new(crate::App::load(&dir.join("config"), &dir.join("frontend"), false).unwrap());
+    let router = crate::http::router(app.clone(), &dir.join("frontend"));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../compat/fixtures/step3/lovelace-local.json"
+    ))
+    .unwrap();
+
+    // 1. /local/* HTTP serving against HA recording.
+    for case in fixture["local_http"].as_array().unwrap() {
+        let path = case["path"].as_str().unwrap();
+        let want_status = case["status"].as_u64().unwrap() as u16;
+        let (status, headers, body) = http_raw(addr, path).await;
+        assert_eq!(status, want_status, "path {path}");
+        if want_status == 200 {
+            assert_eq!(body, case["body"].as_str().unwrap(), "body for {path}");
+            let want_ct = case["content_type"].as_str().unwrap();
+            assert!(
+                headers.contains(&format!("content-type: {want_ct}")),
+                "headers for {path}: {headers}"
+            );
+            let want_cc = case["cache_control"].as_str().unwrap();
+            assert!(
+                headers.contains(&format!("cache-control: {want_cc}")),
+                "headers for {path}: {headers}"
+            );
+        } else {
+            assert!(
+                !body.contains("homeassistant:"),
+                "path traversal leaked config for {path}"
+            );
+        }
+    }
+    let (status, _, _) = http_raw(addr, "/local/%2e%2e/configuration.yaml").await;
+    assert_eq!(status, 404);
+
+    // 2. Lovelace WS commands against HA recording.
+    let ip = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+    let flow = app.auth.new_flow(ip, "http://localhost/".into(), None);
+    let crate::auth::Step::Done(code) =
+        app.auth
+            .finish_flow(&flow, ip, "http://localhost/", "dev", true)
+    else {
+        panic!("auth flow failed");
+    };
+    let token = app
+        .auth
+        .exchange_code("http://localhost/", &code, None, ip)
+        .unwrap()["access_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/api/websocket"))
+        .await
+        .unwrap();
+    async fn recv(
+        ws: &mut tokio_tungstenite::WebSocketStream<
+            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+        >,
+    ) -> Value {
+        let msg = ws.next().await.unwrap().unwrap();
+        serde_json::from_str::<Value>(msg.to_text().unwrap()).unwrap()
+    }
+    assert_eq!(recv(&mut ws).await["type"], "auth_required");
+    ws.send(Message::Text(
+        json!({"type": "auth", "access_token": token})
+            .to_string()
+            .into(),
+    ))
+    .await
+    .unwrap();
+    assert_eq!(recv(&mut ws).await["type"], "auth_ok");
+
+    let recorded_res_id = "5fa34b86c7b34094bdf91f0df1c0876c";
+    let mut actual_res_id = String::new();
+    for step in fixture["lovelace_ws"].as_array().unwrap() {
+        let name = step["name"].as_str().unwrap();
+        let mut req = step["request"].clone();
+        let want = step["response"].clone();
+        let id = want["id"].as_u64().unwrap();
+        req["id"] = json!(id);
+        if req.get("resource_id").and_then(Value::as_str) == Some(recorded_res_id) {
+            req["resource_id"] = json!(actual_res_id);
+        }
+        ws.send(Message::Text(req.to_string().into()))
+            .await
+            .unwrap();
+        let mut got = recv(&mut ws).await;
+        if name == "lovelace_resources_create" {
+            actual_res_id = got["result"]["id"].as_str().unwrap().to_string();
+            assert_eq!(actual_res_id.len(), 32);
+            got["result"]["id"] = json!(recorded_res_id);
+        } else if name == "lovelace_resources_list_one" || name == "lovelace_resources_update" {
+            let s = got.to_string().replace(&actual_res_id, recorded_res_id);
+            got = serde_json::from_str(&s).unwrap();
+        }
+        assert_eq!(got, want, "step {name}");
+    }
+
+    // Verify get_panels includes storage dashboards.
+    ws.send(Message::Text(
+        json!({
+            "id": 100,
+            "type": "lovelace/dashboards/create",
+            "url_path": "admin-panel",
+            "title": "Admin Panel",
+            "require_admin": true
+        })
+        .to_string()
+        .into(),
+    ))
+    .await
+    .unwrap();
+    assert_eq!(recv(&mut ws).await["success"], true);
+    ws.send(Message::Text(
+        json!({"id": 101, "type": "get_panels"}).to_string().into(),
+    ))
+    .await
+    .unwrap();
+    let panels = recv(&mut ws).await;
+    assert_eq!(
+        panels["result"]["admin-panel"]["component_name"],
+        "lovelace"
+    );
+    assert_eq!(panels["result"]["admin-panel"]["title"], "Admin Panel");
+    assert_eq!(panels["result"]["admin-panel"]["require_admin"], true);
+
+    std::fs::remove_dir_all(dir).ok();
+}

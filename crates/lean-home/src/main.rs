@@ -5,6 +5,7 @@ mod condition;
 mod config;
 mod editor;
 mod http;
+mod lovelace;
 mod mqtt;
 mod registry;
 mod restore;
@@ -43,6 +44,7 @@ pub struct App {
     pub restore: restore::Restore,
     /// Script and automation run traces.
     pub traces: trace::Traces,
+    pub lovelace: lovelace::Lovelace,
 }
 
 impl App {
@@ -57,6 +59,7 @@ impl App {
         let registry = registry::Registry::load(config_dir)?;
         let states: Arc<state::States> = Arc::default();
         let restore = restore::Restore::load(config_dir);
+        let lovelace = lovelace::Lovelace::load(config_dir);
         let scripts = script::Scripts::load(&config.scripts, &registry, &states, &restore);
         let automations = automation::Automations::load(
             &config.automations,
@@ -78,6 +81,7 @@ impl App {
             automations,
             restore,
             traces: trace::Traces::default(),
+            lovelace,
         };
         if demo {
             services::load_demo(&app.states);

@@ -166,3 +166,14 @@ Regenerate with:
 docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-http.py \
   > compat/fixtures/step3/http-proxy.json
 ```
+
+## Step 3 Lovelace and `/local` fixture
+
+`fixtures/step3/lovelace-local.json` records HA 2026.11.2's `/local/*` HTTP serving (`www/`),
+`lovelace/info`, `lovelace/config{,/save,/delete}`, `lovelace/dashboards/*`, `lovelace/resources/*`,
+and `.storage/lovelace*` schemas. Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-lovelace.py \
+  > compat/fixtures/step3/lovelace-local.json
+```

@@ -364,7 +364,7 @@ impl Conn {
             "get_states" => ok(app.states.all().iter().map(|s| s.json()).collect()),
             "get_config" => ok(app.config_json()),
             "get_services" => ok(services::describe(app)),
-            "get_panels" => ok(panels()),
+            "get_panels" => ok(panels(app, self.user.is_admin)),
             "call_service" => {
                 let (domain, service) = (
                     msg["domain"].as_str().unwrap_or_default(),
@@ -515,9 +515,8 @@ impl Conn {
             | "config/floor_registry/list"
             | "config/label_registry/list" => ok(json!([])),
             "repairs/list_issues" => ok(json!({"issues": []})),
-            "lovelace/config" => vec![error(id, "config_not_found", "No config found.")],
-            "lovelace/resources" => ok(json!([])),
             "lovelace/info" => ok(json!({"resource_mode": "storage"})),
+            cmd if cmd.starts_with("lovelace/") => self.handle_lovelace(id, cmd, &msg),
             "persistent_notification/subscribe" => {
                 self.subs.insert(id, Sub::Silent);
                 vec![
@@ -616,6 +615,171 @@ impl Conn {
             _ => vec![error(id, "unknown_command", "Unknown command.")],
         }
     }
+
+    fn handle_lovelace(&self, id: u64, cmd: &str, msg: &Value) -> Vec<Value> {
+        let app = &self.app;
+        let ok = |r: Value| vec![result(id, r)];
+        let res = |r: Result<Value, (String, String)>| match r {
+            Ok(v) => vec![result(id, v)],
+            Err((code, m)) => vec![error(id, &code, &m)],
+        };
+        let url_path = || msg["url_path"].as_str();
+        let fire_updated = |up: Option<&str>| {
+            let mut data = serde_json::Map::new();
+            data.insert("url_path".to_string(), json!(up));
+            app.states.fire_event(
+                "lovelace_updated",
+                data,
+                crate::state::Context::new(Some(self.user.id.clone())),
+            );
+        };
+        match cmd {
+            "lovelace/config" => match app.lovelace.get_config(url_path()) {
+                Some(cfg) => ok(cfg),
+                None => vec![error(id, "config_not_found", "No config found.")],
+            },
+            "lovelace/config/save" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let Some(cfg) = msg.get("config").filter(|v| !v.is_null()).cloned() else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['config']",
+                    )];
+                };
+                let up = url_path();
+                res(app.lovelace.save_config(up, cfg).map(|()| {
+                    fire_updated(up);
+                    Value::Null
+                }))
+            }
+            "lovelace/config/delete" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let up = url_path();
+                res(app.lovelace.delete_config(up).map(|()| {
+                    fire_updated(up);
+                    Value::Null
+                }))
+            }
+            "lovelace/dashboards/list" => ok(json!(app.lovelace.dashboards())),
+            "lovelace/dashboards/create" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let (Some(up), Some(title)) = (msg["url_path"].as_str(), msg["title"].as_str())
+                else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['url_path'] or data['title']",
+                    )];
+                };
+                res(app
+                    .lovelace
+                    .create_dashboard(
+                        up.to_string(),
+                        title.to_string(),
+                        msg["icon"].as_str().map(String::from),
+                        msg["show_in_sidebar"].as_bool(),
+                        msg["require_admin"].as_bool(),
+                    )
+                    .map(|d| json!(d)))
+            }
+            "lovelace/dashboards/update" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let Some(did) = msg["dashboard_id"].as_str() else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['dashboard_id']",
+                    )];
+                };
+                let icon = msg.get("icon").map(|v| v.as_str().map(String::from));
+                res(app
+                    .lovelace
+                    .update_dashboard(
+                        did,
+                        msg["url_path"].as_str().map(String::from),
+                        msg["title"].as_str().map(String::from),
+                        icon,
+                        msg["show_in_sidebar"].as_bool(),
+                        msg["require_admin"].as_bool(),
+                    )
+                    .map(|d| json!(d)))
+            }
+            "lovelace/dashboards/delete" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let Some(did) = msg["dashboard_id"].as_str() else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['dashboard_id']",
+                    )];
+                };
+                res(app.lovelace.delete_dashboard(did).map(|()| Value::Null))
+            }
+            "lovelace/resources" => ok(json!(app.lovelace.resources())),
+            "lovelace/resources/create" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let (Some(res_type), Some(url)) = (msg["res_type"].as_str(), msg["url"].as_str())
+                else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['res_type'] or data['url']",
+                    )];
+                };
+                res(app
+                    .lovelace
+                    .create_resource(res_type.to_string(), url.to_string())
+                    .map(|r| json!(r)))
+            }
+            "lovelace/resources/update" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let Some(rid) = msg["resource_id"].as_str() else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['resource_id']",
+                    )];
+                };
+                res(app
+                    .lovelace
+                    .update_resource(
+                        rid,
+                        msg["res_type"].as_str().map(String::from),
+                        msg["url"].as_str().map(String::from),
+                    )
+                    .map(|r| json!(r)))
+            }
+            "lovelace/resources/delete" => {
+                if !self.user.is_admin {
+                    return vec![error(id, "unauthorized", "Unauthorized")];
+                }
+                let Some(rid) = msg["resource_id"].as_str() else {
+                    return vec![error(
+                        id,
+                        "invalid_format",
+                        "required key not provided @ data['resource_id']",
+                    )];
+                };
+                res(app.lovelace.delete_resource(rid).map(|()| Value::Null))
+            }
+            _ => vec![error(id, "unknown_command", "Unknown command.")],
+        }
+    }
 }
 
 /// A `subscribe_condition` event when the result differs from `last` (HA's `evaluate_condition`).
@@ -646,7 +810,7 @@ static MANIFESTS: std::sync::LazyLock<Vec<Value>> = std::sync::LazyLock::new(|| 
 
 /// Panels that need no backend of their own: dashboards the frontend generates from entities.
 /// `home` is the default panel since 2026.x; without it the frontend opens "Page not found".
-fn panels() -> Value {
+fn panels(app: &App, is_admin: bool) -> Value {
     let panel = |name: &str,
                  component: &str,
                  icon: Value,
@@ -660,18 +824,73 @@ fn panels() -> Value {
     };
     let strategy =
         |name: &str, icon: &str| panel(name, name, json!(icon), json!(name), false, false);
-    json!({
-        "config": panel("config", "config", json!("mdi:cog"), json!("config"), true, true),
-        "lovelace": panel("lovelace", "lovelace", Value::Null, Value::Null, false, true),
-        "light": strategy("light", "mdi:lamps"),
-        "security": strategy("security", "mdi:security"),
-        "climate": strategy("climate", "mdi:home-thermometer"),
-        "home": strategy("home", "mdi:home"),
-        "maintenance": strategy("maintenance", "mdi:wrench"),
-        "profile": panel("profile", "profile", Value::Null, Value::Null, false, true),
-        "notfound": panel("notfound", "notfound", Value::Null, Value::Null, false, true),
-        "_my_redirect": panel("_my_redirect", "my", Value::Null, Value::Null, false, true),
-    })
+    let mut map = serde_json::Map::new();
+    for (k, v) in [
+        (
+            "config",
+            panel(
+                "config",
+                "config",
+                json!("mdi:cog"),
+                json!("config"),
+                true,
+                true,
+            ),
+        ),
+        (
+            "lovelace",
+            panel(
+                "lovelace",
+                "lovelace",
+                Value::Null,
+                Value::Null,
+                false,
+                true,
+            ),
+        ),
+        ("light", strategy("light", "mdi:lamps")),
+        ("security", strategy("security", "mdi:security")),
+        ("climate", strategy("climate", "mdi:home-thermometer")),
+        ("home", strategy("home", "mdi:home")),
+        ("maintenance", strategy("maintenance", "mdi:wrench")),
+        (
+            "profile",
+            panel("profile", "profile", Value::Null, Value::Null, false, true),
+        ),
+        (
+            "notfound",
+            panel(
+                "notfound",
+                "notfound",
+                Value::Null,
+                Value::Null,
+                false,
+                true,
+            ),
+        ),
+        (
+            "_my_redirect",
+            panel("_my_redirect", "my", Value::Null, Value::Null, false, true),
+        ),
+    ] {
+        map.insert(k.to_string(), v);
+    }
+    for d in app.lovelace.dashboards() {
+        if d.require_admin && !is_admin {
+            continue;
+        }
+        let mut p = panel(
+            &d.url_path,
+            "lovelace",
+            d.icon.as_deref().map(|i| json!(i)).unwrap_or(Value::Null),
+            json!(d.title),
+            d.require_admin,
+            d.show_in_sidebar,
+        );
+        p["config"] = json!({"mode": d.mode});
+        map.insert(d.url_path, p);
+    }
+    Value::Object(map)
 }
 
 #[cfg(test)]

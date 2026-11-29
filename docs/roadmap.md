@@ -128,7 +128,7 @@ What each checked item built and how it was checked: [step-3.md](step-3.md). New
 house: the built-in pieces most of its dashboard and YAML depend on, each small next to an
 integration, and none needing Python.
 
-- [ ] Storage dashboards (`lovelace/config` for `.storage/lovelace.*`, the dashboard list,
+- [x] Storage dashboards (`lovelace/config` for `.storage/lovelace.*`, the dashboard list,
   `lovelace/resources`) and `/local` (the config dir's `www/`).
 - [ ] Helpers: `input_select`, `input_number`, `input_boolean`, `input_text`, `input_datetime`
   (YAML and UI), and groups (`group` config entries: light groups).
