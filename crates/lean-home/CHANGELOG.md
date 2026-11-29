@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.1](https://github.com/emerconn/lean-home/compare/v0.0.0...v0.0.1) - 2026-11-29
+
+### Added
+
+- add command_line, rest, and rest_command integrations ([#61](https://github.com/emerconn/lean-home/pull/61))
+- add template sensor and binary_sensor entities ([#60](https://github.com/emerconn/lean-home/pull/60))
+- implement input helpers and light group config entries ([#59](https://github.com/emerconn/lean-home/pull/59))
+- add sun, person, and zone built-in entities and zone condition ([#58](https://github.com/emerconn/lean-home/pull/58))
+- add lovelace storage dashboards, resources, and /local serving ([#57](https://github.com/emerconn/lean-home/pull/57))
+- load .storage/http trusted_proxies and resolve X-Forwarded-For client IP ([#56](https://github.com/emerconn/lean-home/pull/56))
+- add sun trigger and sun condition matching astral 2.2 ([#55](https://github.com/emerconn/lean-home/pull/55))
+- add blueprint loading and use_blueprint expansion ([#54](https://github.com/emerconn/lean-home/pull/54))
+- add event bus, event trigger, and repeat/sequence/parallel/wait actions ([#53](https://github.com/emerconn/lean-home/pull/53))
+- add numeric_state, time_pattern, homeassistant, template triggers and time condition ([#52](https://github.com/emerconn/lean-home/pull/52))
+- add timedelta template helpers and state last_reported ([#51](https://github.com/emerconn/lean-home/pull/51))
+
 ## [0.0.0](https://github.com/emerconn/lean-home/releases/tag/v0.0.0) - 2026-11-26
 
 ### Added
