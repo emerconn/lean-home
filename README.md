@@ -77,7 +77,7 @@ Footprint, under the [measurement rules](docs/architecture.md#measurement-rules)
 0.6 MiB anon memory idle with MQTT connected and 1.4 MiB with the frontend connected (step 1);
 0.6 MiB idle with a real config loaded (step 2.3), 0.85 MiB after 20 script runs with their
 traces stored (step 2.4, scripts), and a 7.6 MB stripped release binary with automations, the editors and packages. The Docker
-image holds 186 MB, 177 MB of it the frontend (trimming it is on the roadmap).
+image is 28.9 MB (`arm64`, down from 186 MB by keeping only `.gz` copies in `frontend_latest/` and `static/`).
 
 ```sh
 # config/ must already be onboarded by HA (lean-home has no onboarding yet); MQTT starts if HA

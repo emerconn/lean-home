@@ -100,8 +100,7 @@ Not a numbered step: what it takes to run lean-home somewhere real.
   source maps or the ES5 build, zoneinfo. Built and smoke-tested in CI, not published.
 - [x] Try it locally (`try/`): Mosquitto, simulated MQTT devices and lean-home in Docker Compose,
   with a setup script that onboards a fresh config dir with stock HA.
-- [ ] Trim the frontend further (the image is 186 MB of content, 177 MB of it frontend; estimate
-  20–30 MB):
+- [x] Trim the frontend further (186 MB → 28.9 MB on `arm64`: dropped `.br` and uncompressed duplicates in `frontend_latest/` and `static/` wherever `.gz` exists, keeping all languages in `.gz` so plain HTTP on a LAN works in Chromium):
 
   | Part | Size | Keep? |
   |---|---|---|
