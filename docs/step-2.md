@@ -208,7 +208,7 @@ trigger (edge-armed per entity, `above`/`below` numbers or entity bounds, `attri
 `shutdown` awaited in `stop()` before exit), `time_pattern` trigger (`hours`/`minutes`/`seconds`
 defaults and matching), and the `time` condition (`after`, `before`, `weekday`, `entity_id`
 bounds, overnight wrap). Checked against real HA 2026.11.2 via
-`compat/fixtures/step2/pr2-triggers-conditions.json` (`compat/record-pr2.py`) in `automation.rs`
+`compat/fixtures/triggers-conditions/cases.json` (`compat/record/triggers-conditions.py`) in `automation.rs`
 and `condition.rs` unit tests. Binary size and memory measurements were not taken separately for
 this change.
 
@@ -220,7 +220,7 @@ this change.
 `wait_for_triggers` in `automation.rs`, and the `event`, `sequence`, `parallel`, `repeat` (`count`,
 `for_each`, `while`, `until`), `wait_template`, and `wait_for_trigger` actions in `script.rs`
 with `ScriptTrace` recording. Checked against real HA 2026.11.2 via
-`compat/fixtures/step2/pr3-actions-events.json` (`compat/record-pr3.py`) in `script.rs`
+`compat/fixtures/actions-events/cases.json` (`compat/record/actions-events.py`) in `script.rs`
 (`pr3_actions_and_events_replay_like_ha`). Binary size and memory measurements were not taken
 separately for this change.
 
@@ -232,7 +232,7 @@ blueprint loading from `blueprints/<domain>/<path>`, one-level sectioned `input:
 `Automation::new` (marking missing or invalid blueprints `unavailable` and recording
 `blueprint_inputs` in `Trace`). Added `blueprint/list` and `blueprint/substitute` WebSocket
 commands and allowed `use_blueprint` automations in `editor::validate`. Checked against real HA
-2026.11.2 via `compat/fixtures/step2/pr4-blueprints.json` (`compat/record-pr4.py`) in
+2026.11.2 via `compat/fixtures/blueprints/cases.json` (`compat/record/blueprints.py`) in
 `blueprint.rs` (`default_blueprints_match_ha_fixture` and end-to-end
 `motion_light_blueprint_runs_end_to_end`). Binary size and memory measurements were not taken
 separately for this change.
@@ -246,6 +246,6 @@ and `sunset` with signed `offset`/`offset_type`, including `wait_for_trigger`) i
 and the `sun` condition (`after`/`before` with `after_offset`/`before_offset`, overnight
 `after: sunset` + `before: sunrise` OR semantics, and `wanted_time_before`/`wanted_time_after`
 traces) in `condition.rs`. Checked against real HA 2026.11.2 via
-`compat/fixtures/step2/pr5-sun.json` (`compat/record-pr5.py`) in `sun.rs`
+`compat/fixtures/sun/cases.json` (`compat/record/sun.py`) in `sun.rs`
 (`matches_ha_astral_fixture`) and `condition.rs` (`sun_conditions_match_ha_fixture`). Binary size
 and memory measurements were not taken separately for this change.

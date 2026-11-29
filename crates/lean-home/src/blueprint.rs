@@ -387,7 +387,7 @@ actions:
         .unwrap();
 
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step2/pr4-blueprints.json"
+            "../../../compat/fixtures/blueprints/cases.json"
         ))
         .unwrap();
 
@@ -637,7 +637,7 @@ actions: []
         assert_eq!(app.states.get("light.kitchen").unwrap().state, "off");
 
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step2/pr4-blueprints.json"
+            "../../../compat/fixtures/blueprints/cases.json"
         ))
         .unwrap();
         let expected_trace =

@@ -7,7 +7,7 @@
 
 Usage (inside ghcr.io/home-assistant/home-assistant:2026.11.2):
   docker run --rm -i --entrypoint python3 ghcr.io/home-assistant/home-assistant:2026.11.2 - \
-    < compat/record-step3-command-rest.py > compat/fixtures/step3/command-rest.json
+    < compat/record/command-rest.py > compat/fixtures/command-rest/cases.json
 """
 
 import asyncio

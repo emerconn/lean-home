@@ -489,7 +489,7 @@ mod tests {
     fn pr5_fixture() -> Value {
         let raw = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../compat/fixtures/step2/pr5-sun.json"
+            "/../../compat/fixtures/sun/cases.json"
         ))
         .expect("read pr5-sun.json");
         serde_json::from_str(&raw).expect("parse pr5-sun.json")
@@ -584,7 +584,7 @@ mod tests {
     fn sun_entities_match_ha_step3_fixture() {
         let raw = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../compat/fixtures/step3/sun-person-zone.json"
+            "/../../compat/fixtures/sun-person-zone/cases.json"
         ))
         .expect("read sun-person-zone.json");
         let fix: Value = serde_json::from_str(&raw).expect("parse sun-person-zone.json");

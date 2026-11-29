@@ -1023,7 +1023,7 @@ mod tests {
     fn sun_conditions_match_ha_fixture() {
         let raw = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../compat/fixtures/step2/pr5-sun.json"
+            "/../../compat/fixtures/sun/cases.json"
         ))
         .expect("read pr5-sun.json");
         let fix: Value = serde_json::from_str(&raw).expect("parse pr5-sun.json");
@@ -1101,7 +1101,7 @@ mod tests {
     #[test]
     fn time_condition_matches_ha_recording() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../../../compat/fixtures/step2/pr2-triggers-conditions.json"
+            "../../../compat/fixtures/triggers-conditions/cases.json"
         ))
         .unwrap();
         let s = Arc::new(States::default());

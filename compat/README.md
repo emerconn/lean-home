@@ -103,38 +103,38 @@ docker run --rm -v "$PWD/bench/.work/ha-core-tests/tests/helpers/template:/tests
 
 The generator only parses the test files (Python's `ast`); it never runs them.
 
-## Step 2 trigger and condition cases
+## Trigger and condition cases
 
-`fixtures/step2/pr2-triggers-conditions.json` records real HA 2026.11.2 trigger events
+`fixtures/triggers-conditions/cases.json` records real HA 2026.11.2 trigger events
 (`numeric_state`, `template`, `homeassistant` start/shutdown), `time_pattern` matches, and
 `time` condition evaluations (including overnight wrap, weekday, and `entity_id` bounds).
 `automation.rs` and `condition.rs` replay them in unit tests. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-pr2.py \
-  > compat/fixtures/step2/pr2-triggers-conditions.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/triggers-conditions.py \
+  > compat/fixtures/triggers-conditions/cases.json
 ```
 
 ## Blueprints
 
-`fixtures/step2/pr4-blueprints.json` records HA's `use_blueprint` substitution, validation,
+`fixtures/blueprints/cases.json` records HA's `use_blueprint` substitution, validation,
 service calls and traces for `homeassistant/motion_light.yaml` and
 `homeassistant/notify_leaving_zone.yaml`. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-pr4.py \
-  > compat/fixtures/step2/pr4-blueprints.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/blueprints.py \
+  > compat/fixtures/blueprints/cases.json
 ```
 
-## Step 2 sun fixture
+## Sun trigger and condition cases
 
-`fixtures/step2/pr5-sun.json` records HA's `astral` 2.2 sunrise/sunset times (for London and
+`fixtures/sun/cases.json` records HA's `astral` 2.2 sunrise/sunset times (for London and
 Austin, with positive and negative offsets) and `sun` condition evaluations across five UTC
 timestamps. `sun.rs` and `condition.rs` test against it. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-pr5.py \
-  > compat/fixtures/step2/pr5-sun.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/sun.py \
+  > compat/fixtures/sun/cases.json
 ```
 
 ## Replay and compare
@@ -148,80 +148,80 @@ checks it per message against the recording and exits non-zero on any difference
 runs all three scenarios (`.github/workflows/compat.yaml`). Locally, set `FRONTEND` to a
 `hass_frontend` dir and `CHROMIUM` if Chromium isn't at `/usr/bin/chromium`.
 
-## Step 2 action & event recording
+## Action and event cases
 
-`fixtures/step2/pr3-actions-events.json` is recorded from `HA_IMAGE` with `compat/record-pr3.py`:
+`fixtures/actions-events/cases.json` is recorded from `HA_IMAGE` with `compat/record/actions-events.py`:
 it captures `event` triggers and `event` actions, `repeat` (`count`, `for_each`, `while`,
 `until`), `sequence`, `parallel`, `wait_template` (immediate, timeout continue/abort), and
 `wait_for_trigger` (matched, timeout). `script.rs` replays it in `pr3_actions_and_events_replay_like_ha`.
 
-## Step 3 HTTP proxy fixture
+## HTTP proxy and IP ban cases
 
-`fixtures/step3/http-proxy.json` records HA 2026.11.2's `.storage/http` (`HTTPConfigStore` v3.1)
+`fixtures/http-proxy/cases.json` records HA 2026.11.2's `.storage/http` (`HTTPConfigStore` v3.1)
 schema and `forwarded_middleware` behavior (`use_x_forwarded_for`, `trusted_proxies`,
 `X-Forwarded-For`/`Proto`/`Host` parsing and 400 rejections). `http.rs` replays it in unit tests.
 Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-http.py \
-  > compat/fixtures/step3/http-proxy.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/http-proxy.py \
+  > compat/fixtures/http-proxy/cases.json
 ```
 
-## Step 3 Lovelace and `/local` fixture
+## Lovelace and `/local` cases
 
-`fixtures/step3/lovelace-local.json` records HA 2026.11.2's `/local/*` HTTP serving (`www/`),
+`fixtures/lovelace/cases.json` records HA 2026.11.2's `/local/*` HTTP serving (`www/`),
 `lovelace/info`, `lovelace/config{,/save,/delete}`, `lovelace/dashboards/*`, `lovelace/resources/*`,
 and `.storage/lovelace*` schemas. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-lovelace.py \
-  > compat/fixtures/step3/lovelace-local.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/lovelace.py \
+  > compat/fixtures/lovelace/cases.json
 ```
 
-## Step 3 sun, person, and zone fixture
+## Sun, person, and zone cases
 
-`fixtures/step3/sun-person-zone.json` records HA 2026.11.2's `sun.sun` + 6 `sensor.sun_next_*`
+`fixtures/sun-person-zone/cases.json` records HA 2026.11.2's `sun.sun` + 6 `sensor.sun_next_*`
 entities, `zone/{list,create}` and `person/{list,create}` WS commands, and
 `device_tracker` -> `person` / `zone` state and attribute updates. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-sun-person-zone.py \
-  > compat/fixtures/step3/sun-person-zone.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/sun-person-zone.py \
+  > compat/fixtures/sun-person-zone/cases.json
 ```
 
-## Step 3 helpers & light groups
+## Helpers and light groups
 
-`fixtures/step3/helpers-groups.json` records HA 2026.11.2's `input_boolean`, `input_select`,
+`fixtures/helpers-groups/cases.json` records HA 2026.11.2's `input_boolean`, `input_select`,
 `input_number`, `input_text`, and `input_datetime` (YAML config, `.storage/input_*` UI storage,
 WS `*/create` and `*/list`, and services) plus `group` light group config entries (`.storage/core.config_entries`
 and state/brightness aggregation). `helpers.rs` and `group.rs` replay it in unit tests. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-helpers.py \
-  > compat/fixtures/step3/helpers-groups.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/helpers-groups.py \
+  > compat/fixtures/helpers-groups/cases.json
 ```
 
-## Step 3 template entities fixture
+## Template entities
 
-`fixtures/step3/template-entities.json` records real HA 2026.11.2 behavior for state-based
+`fixtures/template-entities/cases.json` records real HA 2026.11.2 behavior for state-based
 `template:` `sensor` and `binary_sensor` (availability, dynamic icon, attributes, `unavailable`
 transitions) and trigger-based `template:` entities (`this.state`, `trigger.to_state`).
 `template_entity.rs` replays it in `step3_template_entities_replay_ha_recording`. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-template-entities.py \
-  > compat/fixtures/step3/template-entities.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/template-entities.py \
+  > compat/fixtures/template-entities/cases.json
 ```
 
-## Step 3 command_line, rest, and rest_command
+## Command line, REST, and rest_command
 
-`fixtures/step3/command-rest.json` records HA's `command_line` sensors/binary_sensors (including
+`fixtures/command-rest/cases.json` records HA's `command_line` sensors/binary_sensors (including
 failing commands and `json_attributes`), `rest` sensors/binary_sensors (including
 `json_attributes_path` and 500 error recovery via `homeassistant.update_entity`), and
 `rest_command` (templated payload/headers and `return_response=True`). `rest.rs` replays it in
 `replay_command_rest_fixture_matches_ha` against a local mock HTTP server. Regenerate with:
 
 ```bash
-docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-command-rest.py \
-  > compat/fixtures/step3/command-rest.json
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record/command-rest.py \
+  > compat/fixtures/command-rest/cases.json
 ```
