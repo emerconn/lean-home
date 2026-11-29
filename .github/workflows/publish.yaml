@@ -1,4 +1,4 @@
-name: Publish Docker Image
+name: Publish Image
 
 # A release (release-plz tags it and creates the GitHub release with an app token, so this runs)
 # pushes the multi-arch Docker image (linux/amd64, linux/arm64) to GHCR:
