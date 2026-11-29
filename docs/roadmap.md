@@ -134,7 +134,8 @@ integration, and none needing Python.
   (YAML and UI), and groups (`group` config entries: light groups).
 - [ ] Template entities (`template:` sensors and binary sensors, trigger-based ones).
 - [ ] `command_line` and `rest` sensors, `rest_command`.
-- [ ] `sun` (`sun.sun` and its sensors), `person`, `zone`.
+- [x] [`sun`, `person`, `zone`](step-3.md#sun-person-and-zone) (`sun.sun` and its sensors, `person`
+  and `zone` YAML/storage entities, WS CRUD, `device_tracker` resolution, and `zone` condition).
 - [x] [HTTP settings](step-3.md#http-settings-and-reverse-proxy) from `.storage/http`
   (`use_x_forwarded_for`, `trusted_proxies`), so the login backoff sees real client addresses
   behind a reverse proxy.
@@ -209,7 +210,7 @@ why it can wait.
 
 - [ ] **Script actions not built yet**: `scene`, device actions, service responses (`response_variable`). A script
   using one is unavailable, with the error in the log. *When:* by demand.
-- [ ] **Conditions not built yet**: `zone`, `device`. *When:* by demand.
+- [ ] **Conditions not built yet**: `device`. *When:* by demand.
 - [ ] **Triggers not built yet**: `device`…; time triggers at an `input_datetime`
   or timestamp sensor or with an offset; MQTT topic templates; `trigger_variables`; HA's
   `not_triggered` traces. An automation using one is unavailable, with the error in the log.

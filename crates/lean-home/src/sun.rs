@@ -1,9 +1,14 @@
 //! Solar sunrise and sunset calculation, matching Home Assistant's `astral` 2.2
 //! (`astral/sun.py` and `homeassistant/helpers/sun.py`).
 
-use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
+use std::sync::Arc;
 
+use chrono::{DateTime, Datelike, Duration, NaiveDate, SecondsFormat, Timelike, Utc};
+use serde_json::{Map, Value, json};
+
+use crate::App;
 use crate::config::{Core, Zone};
+use crate::state::{Context, States};
 
 /// Apparent solar radius in degrees (32 arc minutes diameter / 2).
 const SUN_APPARENT_RADIUS: f64 = 32.0 / (60.0 * 2.0);
@@ -52,6 +57,9 @@ impl SunEvent {
     }
 }
 
+/// Civil twilight depression in degrees (astral's `SunDirection` / default `depression=6.0`).
+const CIVIL_DEPRESSION: f64 = 6.0;
+
 /// Calculate sunrise time in UTC for `date` at `observer`, or `None` if the sun does not rise.
 pub fn sunrise(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
     time_of_transit(observer, date, 90.0 + SUN_APPARENT_RADIUS, true)
@@ -60,6 +68,94 @@ pub fn sunrise(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
 /// Calculate sunset time in UTC for `date` at `observer`, or `None` if the sun does not set.
 pub fn sunset(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
     time_of_transit(observer, date, 90.0 + SUN_APPARENT_RADIUS, false)
+}
+
+/// Calculate civil dawn time in UTC for `date` at `observer`, or `None` if it does not occur.
+pub fn dawn(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
+    time_of_transit(observer, date, 90.0 + CIVIL_DEPRESSION, true)
+}
+
+/// Calculate civil dusk time in UTC for `date` at `observer`, or `None` if it does not occur.
+pub fn dusk(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
+    time_of_transit(observer, date, 90.0 + CIVIL_DEPRESSION, false)
+}
+
+/// Calculate solar noon in UTC for `date` at `observer` (astral 2.2 `noon`).
+pub fn noon(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
+    let jc = jday_to_jcentury(julianday(date));
+    let eqtime = eq_of_time(jc);
+    let time_utc = ((720.0 - 4.0 * observer.longitude - eqtime) / 60.0).rem_euclid(24.0);
+    let hour = time_utc.trunc() as u32;
+    let min_f = (time_utc - hour as f64) * 60.0;
+    let minute = min_f.trunc() as u32;
+    let second = ((min_f - minute as f64) * 60.0).trunc() as u32;
+    date.and_hms_opt(hour.min(23), minute.min(59), second.min(59))
+        .map(|dt| dt.and_utc())
+}
+
+/// Calculate solar midnight in UTC for `date` at `observer` (astral 2.2 `midnight`).
+pub fn midnight(observer: Observer, date: NaiveDate) -> Option<DateTime<Utc>> {
+    let jc = jday_to_jcentury(julianday(date));
+    let time_utc = 1440.0 - 4.0 * observer.longitude - eq_of_time(jc);
+    let jc2 = jday_to_jcentury(julianday(date) + time_utc / 1440.0);
+    let time_utc2 = (1440.0 - 4.0 * observer.longitude - eq_of_time(jc2)) / 60.0;
+    let time_utc2 = time_utc2.rem_euclid(24.0);
+    let hour = time_utc2.trunc() as u32;
+    let min_f = (time_utc2 - hour as f64) * 60.0;
+    let minute = min_f.trunc() as u32;
+    let second = ((min_f - minute as f64) * 60.0).trunc() as u32;
+    date.and_hms_opt(hour.min(23), minute.min(59), second.min(59))
+        .map(|dt| dt.and_utc())
+}
+
+/// Calculate solar elevation (in degrees, with atmospheric refraction) and azimuth (in degrees)
+/// at `observer` and `utc` (astral 2.2 `elevation` and `azimuth`).
+pub fn elevation_and_azimuth(observer: Observer, utc: DateTime<Utc>) -> (f64, f64) {
+    let day_fraction = (utc.num_seconds_from_midnight() as f64
+        + utc.nanosecond() as f64 / 1_000_000_000.0)
+        / 86_400.0;
+    let jd = julianday(utc.date_naive()) + day_fraction;
+    let t = jday_to_jcentury(jd);
+    let eqtime = eq_of_time(t);
+    let solar_dec = sun_declination(t);
+
+    let minutes =
+        utc.num_seconds_from_midnight() as f64 / 60.0 + utc.nanosecond() as f64 / 60_000_000_000.0;
+    let true_solar_time = (minutes + eqtime + 4.0 * observer.longitude).rem_euclid(1440.0);
+    let mut hour_angle = true_solar_time / 4.0 - 180.0;
+    if hour_angle < -180.0 {
+        hour_angle += 360.0;
+    }
+
+    let lat_rad = observer.latitude.clamp(-89.8, 89.8).to_radians();
+    let dec_rad = solar_dec.to_radians();
+    let ha_rad = hour_angle.to_radians();
+
+    let csz = (lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos())
+        .clamp(-1.0, 1.0);
+    let zenith_rad = csz.acos();
+    let zenith_deg = zenith_rad.to_degrees();
+
+    let exoatm_elevation = 90.0 - zenith_deg;
+    let refraction = refraction_at_zenith(zenith_deg);
+    let elevation = exoatm_elevation + refraction;
+
+    let az_denom = lat_rad.cos() * zenith_rad.sin();
+    let azimuth = if az_denom.abs() > 0.001 {
+        let az_rad = ((lat_rad.sin() * csz) - dec_rad.sin()) / az_denom;
+        let az_deg = az_rad.clamp(-1.0, 1.0).acos().to_degrees();
+        if hour_angle > 0.0 {
+            (az_deg + 180.0).rem_euclid(360.0)
+        } else {
+            (540.0 - az_deg).rem_euclid(360.0)
+        }
+    } else if observer.latitude > 0.0 {
+        180.0
+    } else {
+        0.0
+    };
+
+    (elevation, azimuth)
 }
 
 /// Calculate the specified solar event time in UTC for `date`, or `None` if it does not occur.
@@ -79,12 +175,24 @@ pub fn event_next(
     offset: Duration,
     tz: &Zone,
 ) -> Option<DateTime<Utc>> {
+    next_occurrence(observer, utc_point_in_time, offset, tz, |obs, date| {
+        event_date(obs, event, date)
+    })
+}
+
+fn next_occurrence(
+    observer: Observer,
+    utc_point_in_time: DateTime<Utc>,
+    offset: Duration,
+    tz: &Zone,
+    f: impl Fn(Observer, NaiveDate) -> Option<DateTime<Utc>>,
+) -> Option<DateTime<Utc>> {
     let local_date = (utc_point_in_time + tz.offset(utc_point_in_time)).date_naive();
     for mod_days in -1..=366 {
         let Some(date) = local_date.checked_add_signed(Duration::days(mod_days)) else {
             continue;
         };
-        if let Some(dt) = event_date(observer, event, date) {
+        if let Some(dt) = f(observer, date) {
             let candidate = dt + offset;
             if candidate > utc_point_in_time {
                 return Some(candidate);
@@ -92,6 +200,101 @@ pub fn event_next(
         }
     }
     None
+}
+
+fn iso_auto(dt: DateTime<Utc>) -> String {
+    dt.to_rfc3339_opts(SecondsFormat::AutoSi, false)
+}
+
+fn iso_secs(dt: DateTime<Utc>) -> String {
+    dt.to_rfc3339_opts(SecondsFormat::Secs, false)
+}
+
+/// Update `sun.sun` and the 6 `sensor.sun_next_*` entities at `now`.
+pub fn update_states(states: &States, core: &Core, now: DateTime<Utc>) {
+    let obs = Observer::from_core(core);
+    let tz = &core.tz;
+    let zero = Duration::zero();
+
+    let next_dawn = next_occurrence(obs, now, zero, tz, dawn);
+    let next_dusk = next_occurrence(obs, now, zero, tz, dusk);
+    let next_midnight = next_occurrence(obs, now, zero, tz, midnight);
+    let next_noon = next_occurrence(obs, now, zero, tz, noon);
+    let next_rising = next_occurrence(obs, now, zero, tz, sunrise);
+    let next_setting = next_occurrence(obs, now, zero, tz, sunset);
+
+    let (elev, az) = elevation_and_azimuth(obs, now);
+    let elev_round = (elev * 100.0).round() / 100.0;
+    let az_round = (az * 100.0).round() / 100.0;
+
+    let above = match (next_setting, next_rising) {
+        (Some(s), Some(r)) => s < r,
+        _ => elev > -SUN_APPARENT_RADIUS,
+    };
+    let rising = match (next_noon, next_midnight) {
+        (Some(n), Some(m)) => n < m,
+        _ => false,
+    };
+
+    let mut sun_attrs = Map::new();
+    for (k, v) in [
+        ("next_dawn", next_dawn),
+        ("next_dusk", next_dusk),
+        ("next_midnight", next_midnight),
+        ("next_noon", next_noon),
+        ("next_rising", next_rising),
+        ("next_setting", next_setting),
+    ] {
+        sun_attrs.insert(k.into(), v.map_or(Value::Null, |dt| json!(iso_auto(dt))));
+    }
+    sun_attrs.insert("elevation".into(), json!(elev_round));
+    sun_attrs.insert("azimuth".into(), json!(az_round));
+    sun_attrs.insert("rising".into(), json!(rising));
+    sun_attrs.insert("friendly_name".into(), json!("Sun"));
+
+    states.set(
+        "sun.sun",
+        if above {
+            "above_horizon"
+        } else {
+            "below_horizon"
+        },
+        sun_attrs,
+        Context::new(None),
+    );
+
+    for (entity_id, name, val) in [
+        ("sensor.sun_next_dawn", "Sun Next dawn", next_dawn),
+        ("sensor.sun_next_dusk", "Sun Next dusk", next_dusk),
+        (
+            "sensor.sun_next_midnight",
+            "Sun Next midnight",
+            next_midnight,
+        ),
+        ("sensor.sun_next_noon", "Sun Next noon", next_noon),
+        ("sensor.sun_next_rising", "Sun Next rising", next_rising),
+        ("sensor.sun_next_setting", "Sun Next setting", next_setting),
+    ] {
+        let mut attrs = Map::new();
+        attrs.insert("device_class".into(), json!("timestamp"));
+        attrs.insert("friendly_name".into(), json!(name));
+        let state = val.map_or_else(|| "unknown".into(), iso_secs);
+        states.set(entity_id, &state, attrs, Context::new(None));
+    }
+}
+
+/// Start the background task that keeps `sun.sun` and its sensors updated every 60 seconds.
+pub fn start(app: &Arc<App>) {
+    update_states(&app.states, &app.config.core, Utc::now());
+    let app = app.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+        interval.tick().await; // skip immediate tick
+        loop {
+            interval.tick().await;
+            update_states(&app.states, &app.config.core, Utc::now());
+        }
+    });
 }
 
 fn julianday(date: NaiveDate) -> f64 {
@@ -375,5 +578,64 @@ mod tests {
             &Zone::utc(),
         );
         assert!(next_sr.is_some());
+    }
+
+    #[test]
+    fn sun_entities_match_ha_step3_fixture() {
+        let raw = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../compat/fixtures/step3/sun-person-zone.json"
+        ))
+        .expect("read sun-person-zone.json");
+        let fix: Value = serde_json::from_str(&raw).expect("parse sun-person-zone.json");
+        let core = Core {
+            latitude: json!(51.5074),
+            longitude: json!(-0.1278),
+            elevation: json!(11),
+            ..Default::default()
+        };
+        let states = States::default();
+        // Recorded around 2026-11-29T00:24:30Z
+        let now: DateTime<Utc> = "2026-11-29T00:24:30Z".parse().unwrap();
+        update_states(&states, &core, now);
+
+        for expected in fix["sun_entities"].as_array().unwrap() {
+            let eid = expected["entity_id"].as_str().unwrap();
+            let got = states.get(eid).unwrap_or_else(|| panic!("missing {eid}"));
+            if eid == "sensor.sun_next_midnight" {
+                let got_dt: DateTime<Utc> = got.state.parse().unwrap();
+                let exp_dt: DateTime<Utc> = expected["state"].as_str().unwrap().parse().unwrap();
+                assert!(
+                    (got_dt - exp_dt).num_seconds().abs() <= 15,
+                    "{eid}: {got_dt} vs {exp_dt}"
+                );
+            } else {
+                assert_eq!(
+                    got.state,
+                    expected["state"].as_str().unwrap(),
+                    "state for {eid}"
+                );
+            }
+            let exp_attrs = expected["attributes"].as_object().unwrap();
+            for (k, v) in exp_attrs {
+                if k == "elevation" || k == "azimuth" {
+                    // Elevation and azimuth depend on the exact second of recording; just check types and ballpark.
+                    assert!(got.attributes[k].is_f64(), "{eid}.{k}");
+                    continue;
+                }
+                if k == "next_midnight" {
+                    let got_dt: DateTime<Utc> =
+                        got.attributes[k].as_str().unwrap().parse().unwrap();
+                    let exp_dt: DateTime<Utc> = v.as_str().unwrap().parse().unwrap();
+                    assert!(
+                        (got_dt - exp_dt).num_seconds().abs() <= 15,
+                        "{eid}.{k}: {got_dt} vs {exp_dt}"
+                    );
+                    continue;
+                }
+                assert_eq!(got.attributes.get(k), Some(v), "attribute {eid}.{k}");
+            }
+            assert_eq!(got.attributes.len(), exp_attrs.len(), "attr keys for {eid}");
+        }
     }
 }

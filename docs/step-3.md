@@ -45,3 +45,26 @@ Checked against HA 2026.11.2's `compat/fixtures/step3/lovelace-local.json`
 (`compat/record-step3-lovelace.py`) in `lovelace::tests::storage_files_load_and_persist_like_ha`
 and over real HTTP/WebSocket in `e2e_tests::lovelace_and_local_match_ha_recording`. Binary size and
 memory measurements were not taken for this PR.
+
+## Sun, person, and zone
+
+(Done: `crates/lean-home/src/sun.rs`, `crates/lean-home/src/zone.rs`, `crates/lean-home/src/person.rs`,
+`crates/lean-home/src/condition.rs`, `crates/lean-home/src/config.rs`, `crates/lean-home/src/ws.rs`,
+`crates/lean-home/src/main.rs`.)
+
+- **`sun` (`sun.rs`)**: computes `sun.sun` (`above_horizon` / `below_horizon`, `next_dawn`,
+  `next_dusk`, `next_midnight`, `next_noon`, `next_rising`, `next_setting`, `elevation`, `azimuth`,
+  `rising`) and the 6 `sensor.sun_next_*` timestamp sensors using `astral` 2.2 formulas, updating
+  every 60 seconds.
+- **`zone` (`zone.rs`, `condition.rs`, `ws.rs`)**: creates `zone.home` from core config, loads YAML
+  `zone:` entries and `.storage/zone` (`version: 1, minor_version: 1`), implements
+  `zone/{list,create,update,delete}` WS commands, and implements the `zone` condition (haversine
+  radius + `gps_accuracy` and state/zone name matching).
+- **`person` (`person.rs`, `ws.rs`)**: loads YAML `person:` entries and `.storage/person`,
+  implements `person/{list,create,update,delete}` WS commands, and listens to `device_tracker.*`
+  state changes to update `person.*` states/attributes and `zone.*` `persons` lists/counts.
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/sun-person-zone.json`
+(`compat/record-step3-sun-person-zone.py`) in `sun::tests::sun_entities_match_ha_step3_fixture` and
+`person::tests::person_and_zone_match_ha_step3_fixture`. Binary size and memory measurements were
+not taken for this PR.

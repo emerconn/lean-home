@@ -177,3 +177,14 @@ and `.storage/lovelace*` schemas. Regenerate with:
 docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-lovelace.py \
   > compat/fixtures/step3/lovelace-local.json
 ```
+
+## Step 3 sun, person, and zone fixture
+
+`fixtures/step3/sun-person-zone.json` records HA 2026.11.2's `sun.sun` + 6 `sensor.sun_next_*`
+entities, `zone/{list,create}` and `person/{list,create}` WS commands, and
+`device_tracker` -> `person` / `zone` state and attribute updates. Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-sun-person-zone.py \
+  > compat/fixtures/step3/sun-person-zone.json
+```
