@@ -1,4 +1,4 @@
-name: Compat
+name: HA Compatibility Replay
 
 on:
   # No paths-ignore: `replay` is a required check, and a workflow that never runs blocks the merge.
@@ -19,37 +19,44 @@ env:
 
 jobs:
   compat-changes:
+    name: Detect replay changes
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # Docs and agent/IDE config changes can't affect the build or the replay. A failing git diff fails the job (bash -e).
-      - id: diff
+      # Docs, agent/IDE config, and unrelated workflow changes can't affect the replay. A failing git diff fails the job (bash -e).
+      - name: Check changed files
+        id: diff
         run: |
           files=$(git diff --name-only "${{ github.event.pull_request.base.sha || github.event.before }}" HEAD)
-          if grep -qvE '^docs/|^\.(agents|serena|claude)/|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
+          if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(ci|renovate|release-plz|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
 
   # Replay the recorded HA sessions (compat/fixtures) against lean-home and diff the results. One job for all
   # scenarios: as parallel jobs each paid the setup and a cold Chromium, and the total got slower.
   replay:
+    name: Replay recorded HA sessions
     needs: compat-changes
     if: needs.compat-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       FRONTEND: ${{ github.workspace }}/bench/.work/venv/lib/python3/site-packages/hass_frontend
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
       # rustup reads rust-toolchain.toml on first cargo call, no setup action needed
       # key: replay.sh builds debug; the key doesn't include the profile, so an older release cache under the
       # same key would be restored and never replaced.
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
         with:
           key: debug
       # Downloads only (the frontend wheel, puppeteer-core); the installs still run, from this cache.
-      - uses: actions/cache@v6
+      - name: Cache frontend & npm downloads
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/pip
@@ -66,14 +73,21 @@ jobs:
           test -f "$FRONTEND/index.html"
           npm --prefix bench/.work/node i -s puppeteer-core
           echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - run: compat/replay.sh frontend-load
-      - run: compat/compare.py frontend-load compat/fixtures/frontend-load bench/.work/replay/frontend-load
-      - run: compat/replay.sh mqtt-discovery
-      - run: compat/compare.py mqtt-discovery compat/fixtures/mqtt-discovery bench/.work/replay/mqtt-discovery
-      - run: compat/replay.sh automations
-      - run: compat/compare.py automations compat/fixtures/automations bench/.work/replay/automations
+      - name: Replay frontend-load
+        run: compat/replay.sh frontend-load
+      - name: Compare frontend-load
+        run: compat/compare.py frontend-load compat/fixtures/frontend-load bench/.work/replay/frontend-load
+      - name: Replay mqtt-discovery
+        run: compat/replay.sh mqtt-discovery
+      - name: Compare mqtt-discovery
+        run: compat/compare.py mqtt-discovery compat/fixtures/mqtt-discovery bench/.work/replay/mqtt-discovery
+      - name: Replay automations
+        run: compat/replay.sh automations
+      - name: Compare automations
+        run: compat/compare.py automations compat/fixtures/automations bench/.work/replay/automations
       # On failure: lean-home's server.log, the browser's failure.log and failure.png, what was recorded so far.
-      - if: failure()
+      - name: Upload replay artifacts
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: compat-replay

@@ -3196,8 +3196,9 @@ mod tests {
             .set("sensor.temp", "20", Map::new(), Context::new(None));
         start(&app);
         tokio::task::yield_now().await;
-        // 60 s has 3 * 20 s ticks
-        tokio::time::sleep(Duration::from_secs(60)).await;
+        // 60 s has 3 * 20 s ticks; sleep 62 s because `time_pattern` reads wall-clock `now() + 1 s`
+        // so subsecond alignment can push the 3rd tick past 60.0 s in paused tokio time.
+        tokio::time::sleep(Duration::from_secs(62)).await;
         for _ in 0..10 {
             tokio::task::yield_now().await;
         }
