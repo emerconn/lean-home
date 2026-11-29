@@ -2573,7 +2573,10 @@ pub async fn call_service(
             }
         }
     }
-    Ok(Outcome { child_run: child })
+    Ok(Outcome {
+        child_run: child,
+        ..Default::default()
+    })
 }
 
 #[cfg(test)]

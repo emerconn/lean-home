@@ -1,16 +1,19 @@
 mod auth;
 mod automation;
 mod blueprint;
+mod command_line;
 mod condition;
 mod config;
 mod editor;
 mod group;
 mod helpers;
 mod http;
+mod http_client;
 mod lovelace;
 mod mqtt;
 mod person;
 mod registry;
+mod rest;
 mod restore;
 mod script;
 mod services;
@@ -49,6 +52,9 @@ pub struct App {
     pub helpers: helpers::Helpers,
     pub groups: group::Groups,
     pub templates: template_entity::Templates,
+    pub command_line_entities: command_line::CommandLineEntities,
+    pub rest_resources: rest::RestResources,
+    pub rest_commands: rest::RestCommands,
     pub restore: restore::Restore,
     /// Script and automation run traces.
     pub traces: trace::Traces,
@@ -85,6 +91,9 @@ impl App {
         let groups = group::Groups::load(&registry, &states);
         let templates =
             template_entity::Templates::load(&config.templates, &registry, &states, &restore);
+        let command_line_entities = command_line::CommandLineEntities::load(&config.command_line);
+        let rest_resources = rest::RestResources::load(&config.rest);
+        let rest_commands = rest::RestCommands::load(&config.rest_command);
         let app = Self {
             config,
             auth: auth::Auth::load(config_dir)?,
@@ -99,6 +108,9 @@ impl App {
             helpers,
             groups,
             templates,
+            command_line_entities,
+            rest_resources,
+            rest_commands,
             restore,
             traces: trace::Traces::default(),
             lovelace,
@@ -144,6 +156,21 @@ impl App {
             if self.templates.has_binary_sensor() && !c.contains(&"binary_sensor") {
                 c.push("binary_sensor");
             }
+        }
+        if !self.command_line_entities.is_empty() {
+            c.push("command_line");
+            if !c.contains(&"binary_sensor") {
+                c.push("binary_sensor");
+            }
+        }
+        if !self.rest_resources.is_empty() {
+            c.push("rest");
+            if !c.contains(&"binary_sensor") {
+                c.push("binary_sensor");
+            }
+        }
+        if !self.rest_commands.is_empty() {
+            c.push("rest_command");
         }
         c
     }
@@ -226,6 +253,8 @@ fn main() {
         restore::start(&app);
         sun::start(&app);
         person::start(&app);
+        command_line::start(&app).await;
+        rest::start(&app).await;
         let listener = tokio::net::TcpListener::bind(listen)
             .await
             .unwrap_or_else(|e| exit(&format!("{listen}: {e}")));

@@ -47,11 +47,20 @@ pub fn describe(app: &App) -> Value {
         } else {
             json!({"entity": [{"domain": [domain]}]})
         };
-        let services: Map<_, _> = ACTIONS
+        let mut services: Map<_, _> = ACTIONS
             .iter()
             .map(|a| (a.to_string(), json!({"fields": {}, "target": target})))
             .collect();
+        if *domain == "homeassistant" {
+            services.insert(
+                "update_entity".into(),
+                json!({"fields": {}, "target": {"entity": [{}]}}),
+            );
+        }
         out.insert(domain.to_string(), services.into());
+    }
+    if !app.rest_commands.is_empty() {
+        out.insert("rest_command".into(), app.rest_commands.describe());
     }
     out.insert("script".into(), app.scripts.describe());
     app.helpers.describe(&mut out);
@@ -71,10 +80,11 @@ pub fn describe(app: &App) -> Value {
 }
 
 /// What a service call started, for the caller's trace: a script or automation run as
-/// (domain, item id, run id).
+/// (domain, item id, run id), plus an optional service response (`return_response`).
 #[derive(Debug, Default)]
 pub struct Outcome {
     pub child_run: Option<(&'static str, String, String)>,
+    pub response: Option<Value>,
 }
 
 /// Any service call, from the WebSocket or a script step. `stack` is the chain of scripts this
@@ -94,6 +104,20 @@ pub async fn dispatch(
         }
         "automation" => {
             return crate::automation::call_service(app, service, data, target, ctx).await;
+        }
+        "rest_command" => {
+            let response = app.rest_commands.call(&app.states, service, &data).await?;
+            return Ok(Outcome {
+                child_run: None,
+                response,
+            });
+        }
+        "homeassistant" if service == "update_entity" => {
+            let mut ids = entity_ids(&data["entity_id"]);
+            ids.extend(entity_ids(&target["entity_id"]));
+            crate::command_line::refresh_entities(app, &ids).await;
+            crate::rest::refresh_entities(app, &ids).await;
+            return Ok(Outcome::default());
         }
         _ => {}
     }

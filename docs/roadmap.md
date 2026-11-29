@@ -20,7 +20,7 @@ item names the roadmap step that covers it.
   (`/webrtc/webrtc-camera.js`). Step 3.
 - [x] **Helpers**: 3 `input_select` and 1 `input_number` in YAML, 6 light groups (`group` config
   entries, made in the UI). Step 3.
-- [ ] **YAML entities**: 7 `template` sensors and a trigger-based template, 8 `command_line`
+- [x] **YAML entities**: 7 `template` sensors and a trigger-based template, 8 `command_line`
   sensors (Pi CPU, temperature, fan, memory, disk, containers), 5 `rest` resources with 16
   sensors and a binary sensor (router over RouterOS REST, the printer's Moonraker), a
   `rest_command`. Step 3.
@@ -133,7 +133,7 @@ integration, and none needing Python.
 - [x] [Helpers](step-3.md#helpers-and-light-groups): `input_select`, `input_number`, `input_boolean`,
   `input_text`, `input_datetime` (YAML and UI), and groups (`group` config entries: light groups).
 - [x] Template entities (`template:` sensors and binary sensors, trigger-based ones).
-- [ ] `command_line` and `rest` sensors, `rest_command`.
+- [x] [`command_line` and `rest` sensors, `rest_command`](step-3.md#command_line-rest-and-rest_command).
 - [x] [`sun`, `person`, `zone`](step-3.md#sun-person-and-zone) (`sun.sun` and its sensors, `person`
   and `zone` YAML/storage entities, WS CRUD, `device_tracker` resolution, and `zone` condition).
 - [x] [HTTP settings](step-3.md#http-settings-and-reverse-proxy) from `.storage/http`

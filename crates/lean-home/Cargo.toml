@@ -13,6 +13,10 @@ bcrypt = "0.19.3"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 getrandom = "0.4.3"
 hmac = "0.13.0"
+http = "1.5.0"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", features = ["client", "http1"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
 indexmap = "2.14.2"
 minijinja = { version = "3.1.0", features = ["serde", "loop_controls", "preserve_order"] }
 rumqttc = { version = "0.25.1", default-features = false, features = ["use-rustls-no-provider"] }
@@ -21,7 +25,8 @@ saphyr-parser = "0.4.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha2 = "0.11.1"
-tokio = { version = "1.54.1", features = ["rt", "macros", "net", "signal", "sync", "time", "fs"] }
+tokio = { version = "1.54.1", features = ["rt", "macros", "net", "process", "signal", "sync", "time", "fs"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 tz-rs = "0.7.3"
 webpki-roots = "1.0.12"

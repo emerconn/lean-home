@@ -113,3 +113,32 @@ Checked against HA 2026.11.2's `compat/fixtures/step3/template-entities.json`
 `template_entity::tests::step3_template_entities_replay_ha_recording` and
 `template_entity::tests::package_merge_and_trigger_condition`. Binary size and memory
 measurements were not taken for this PR.
+
+## `command_line`, `rest`, and `rest_command`
+
+(Done: `crates/lean-home/src/command_line.rs`, `crates/lean-home/src/rest.rs`,
+`crates/lean-home/src/http_client.rs`, `crates/lean-home/src/config.rs`,
+`crates/lean-home/src/services.rs`, `crates/lean-home/src/ws.rs`,
+`crates/lean-home/src/main.rs`.)
+
+- **`command_line` (`command_line.rs`, `config.rs`)**: loads `command_line:` `sensor` and
+  `binary_sensor` entries (including package list merging), executes commands via `sh -c` with
+  templated `command`, `command_timeout` (default 15 s), `scan_interval` (default 60 s),
+  `value_template`, `json_attributes`, `availability`, and `payload_on`/`payload_off` for binary
+  sensors, setting failed or timed-out commands to `unknown`.
+- **`rest` (`rest.rs`, `http_client.rs`, `config.rs`)**: loads `rest:` resource entries (HTTP/HTTPS
+  via `hyper` + `tokio-rustls` with `verify_ssl`, `GET`/`POST`/other methods, templated
+  `resource_template`/`headers`/`payload`, HTTP basic auth, `timeout`, `scan_interval`) with
+  `sensor` and `binary_sensor` entities (`value_template`, `json_attributes`,
+  `json_attributes_path` JSONPath, `availability`), marking sensors `unknown` and binary sensors
+  `off` on HTTP >= 400 or transport errors.
+- **`rest_command` and `homeassistant.update_entity` (`rest.rs`, `services.rs`, `ws.rs`)**:
+  registers `rest_command.*` services (templated `url`, `headers`, `payload`, `content_type`, basic
+  auth, `verify_ssl`, `timeout`) with `return_response` support (`content`, `status`, `headers`),
+  and supports `homeassistant.update_entity` for on-demand refreshes.
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/command-rest.json`
+(`compat/record-step3-command-rest.py`) in `rest::tests::replay_command_rest_fixture_matches_ha`
+(against a local `axum` mock HTTP server), plus `rest::tests::rest_post_basic_auth_and_jsonpath` and
+`command_line::tests::timeout_and_availability`. Binary size and memory measurements were not taken
+for this PR.

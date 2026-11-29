@@ -61,6 +61,7 @@ All recorded from `HA_IMAGE` with `HA_FRONTEND`; see [`compat/README.md`](../com
 | `compat/fixtures/step2/pr4-blueprints.json` | `compat/record-pr4.py` in the HA image ([command](../compat/README.md#blueprints)) | |
 | `compat/fixtures/step2/pr5-sun.json` | `compat/record-pr5.py` in the HA image ([command](../compat/README.md#step-2-sun-fixture)) | |
 | `compat/fixtures/step3/template-entities.json` | `compat/record-step3-template-entities.py` in the HA image ([command](../compat/README.md#step-3-template-entities-fixture)) | |
+| `compat/fixtures/step3/command-rest.json` | `compat/record-step3-command-rest.py` in the HA image ([command](../compat/README.md#step-3-command_line-rest-and-rest_command)) | |
 
 ### Code that follows upstream source
 
@@ -94,6 +95,8 @@ Paths are in the HA Core repository (`github.com/home-assistant/core`), at the `
 | `mqtt/mod.rs`, `mqtt/tls.rs` | `components/mqtt/{discovery,client}.py`, and the MQTT config entry HA stores |
 | `helpers.rs` | `components/input_{boolean,select,number,text,datetime}/__init__.py`, `helpers/collection.py` (`DictStorageCollectionWebsocket`) |
 | `group.rs` | `components/group/light.py` (`LightGroup`) |
+| `command_line.rs` | `components/command_line/{__init__,sensor,binary_sensor}.py` |
+| `rest.rs` | `components/rest/{__init__,data,sensor,binary_sensor}.py`, `components/rest_command/__init__.py` |
 
 ## Upgrading
 

@@ -371,13 +371,17 @@ impl Conn {
                     msg["service"].as_str().unwrap_or_default(),
                 );
                 let ctx = crate::state::Context::new(Some(self.user.id.clone()));
-                if domain == "script" || domain == "automation" {
-                    // A script runs for a while (`script.blink` and `automation.trigger` wait for
-                    // the run to finish): answer when it's done and keep serving this connection
-                    // meanwhile, as HA does.
+                if domain == "script"
+                    || domain == "automation"
+                    || domain == "rest_command"
+                    || (domain == "homeassistant" && service == "update_entity")
+                {
+                    // A script, automation, rest_command, or update_entity runs async: answer when
+                    // it's done and keep serving this connection meanwhile, as HA does.
                     let (app, later) = (app.clone(), self.later.clone());
                     let (domain, service) = (domain.to_string(), service.to_string());
                     let (data, target) = (msg["service_data"].clone(), msg["target"].clone());
+                    let return_response = msg["return_response"].as_bool() == Some(true);
                     tokio::spawn(async move {
                         let r = services::dispatch(
                             &app,
@@ -390,7 +394,13 @@ impl Conn {
                         )
                         .await;
                         let _ = later.send(match r {
-                            Ok(_) => result(id, json!({"context": ctx.json()})),
+                            Ok(out) => {
+                                let mut res = json!({"context": ctx.json()});
+                                if return_response {
+                                    res["response"] = out.response.unwrap_or(Value::Null);
+                                }
+                                result(id, res)
+                            }
                             Err((code, m)) => error(id, code, &m),
                         });
                     });
