@@ -21,6 +21,15 @@
       ],
       "groupName": "rust crates",
       "groupSlug": "rust-crates"
+    },
+    {
+      "description": "Group Rust toolchain and Docker image updates together",
+      "matchPackageNames": [
+        "rust",
+        "docker.io/library/rust"
+      ],
+      "groupName": "rust toolchain",
+      "groupSlug": "rust-toolchain"
     }
   ]
 }
