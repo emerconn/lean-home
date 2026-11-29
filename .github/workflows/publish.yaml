@@ -1,8 +1,9 @@
 name: Publish Image
 
 # A release (release-plz tags it and creates the GitHub release with an app token, so this runs)
-# pushes the multi-arch Docker image (linux/amd64, linux/arm64) to GHCR:
-# ghcr.io/<owner>/lean-home:<version> and :latest. Run it by hand to re-publish an existing tag.
+# pushes multi-arch Docker images (linux/amd64, linux/arm64) to GHCR:
+# ghcr.io/<owner>/lean-home:<version> / :latest and :<version>-english / :latest-english.
+# Run it by hand to re-publish an existing tag.
 on:
   release:
     types: [published]
@@ -25,8 +26,20 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-latest
+            variant: all
+            frontend_langs: all
           - arch: arm64
             runner: ubuntu-26.04-arm
+            variant: all
+            frontend_langs: all
+          - arch: amd64
+            runner: ubuntu-latest
+            variant: english
+            frontend_langs: en
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+            variant: english
+            frontend_langs: en
     runs-on: ${{ matrix.runner }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -53,7 +66,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           provenance: false
-          build-args: HA_FRONTEND=${{ steps.meta.outputs.ha_frontend }}
+          build-args: |
+            HA_FRONTEND=${{ steps.meta.outputs.ha_frontend }}
+            FRONTEND_LANGS=${{ matrix.frontend_langs }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
@@ -68,7 +83,7 @@ jobs:
       - name: Upload digest
         uses: actions/upload-artifact@v7
         with:
-          name: digests-${{ matrix.arch }}
+          name: digests-${{ matrix.variant }}-${{ matrix.arch }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
@@ -84,7 +99,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: digests-*
-          merge-multiple: true
           path: /tmp/digests
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -98,5 +112,8 @@ jobs:
           image=ghcr.io/${GITHUB_REPOSITORY,,}
           docker buildx imagetools create \
             -t "$image:$version" -t "$image:latest" \
-            $(printf "$image@sha256:%s " $(ls /tmp/digests))
-          echo "### Published \`$image:$version\` and \`:latest\` (amd64, arm64)" >> "$GITHUB_STEP_SUMMARY"
+            $(printf "$image@sha256:%s " $(ls /tmp/digests/digests-all-*/*))
+          docker buildx imagetools create \
+            -t "$image:$version-english" -t "$image:latest-english" \
+            $(printf "$image@sha256:%s " $(ls /tmp/digests/digests-english-*/*))
+          echo "### Published \`$image:$version\`, \`:latest\`, \`:$version-english\`, and \`:latest-english\` (amd64, arm64)" >> "$GITHUB_STEP_SUMMARY"

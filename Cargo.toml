@@ -9,3 +9,8 @@ repository = "https://github.com/emerconn/lean-home"
 
 [profile.dev.package."*"]
 debug = "line-tables-only"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

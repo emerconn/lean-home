@@ -32,13 +32,17 @@ RUN touch crates/lean-home/src/main.rs \
 # HA's Python: newer frontend releases require 3.14, as HA 2026.11 does.
 FROM python:3.15.2-alpine3.24 AS frontend
 ARG HA_FRONTEND
+ARG FRONTEND_LANGS=all
 RUN test -n "$HA_FRONTEND" || { echo "build with --build-arg HA_FRONTEND=<compat/versions.env>"; exit 1; }
 RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip-version-check --target /fe "home-assistant-frontend==$HA_FRONTEND" \
  && cd /fe/hass_frontend \
  && rm -rf frontend_es5 \
  && find . -name '*.map' -delete -o -name '*.map.gz' -delete -o -name '*.map.br' -delete \
  && find frontend_latest static -name '*.br' -delete \
- && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do if [ -f "$f.gz" ]; then rm "$f"; fi; done' _ {} +
+ && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do if [ -f "$f.gz" ]; then rm "$f"; fi; done' _ {} + \
+ && if [ "$FRONTEND_LANGS" = "en" ]; then \
+      find static/translations static/locale-data -type f ! -name 'en-*' ! -name 'en.*' -delete; \
+    fi
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
