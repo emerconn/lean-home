@@ -1,4 +1,4 @@
-name: Build, Test & Docker Image
+name: Build, Test & Image
 
 on:
   # No paths-ignore: `ci` is a required check, and a workflow that never runs blocks the merge.
@@ -71,7 +71,7 @@ jobs:
 
   # The Docker image (Dockerfile) builds and serves: not published, that comes with releases.
   image:
-    name: Docker image
+    name: Image
     needs: ci-changes
     if: needs.ci-changes.outputs.code == 'true'
     strategy:
