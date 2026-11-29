@@ -17,6 +17,7 @@ mod services;
 mod state;
 mod sun;
 mod template;
+mod template_entity;
 mod trace;
 mod ws;
 mod yaml_dump;
@@ -47,6 +48,7 @@ pub struct App {
     pub automations: automation::Automations,
     pub helpers: helpers::Helpers,
     pub groups: group::Groups,
+    pub templates: template_entity::Templates,
     pub restore: restore::Restore,
     /// Script and automation run traces.
     pub traces: trace::Traces,
@@ -81,6 +83,8 @@ impl App {
         );
         let helpers = helpers::Helpers::load(config_dir, &config, &registry, &states, &restore);
         let groups = group::Groups::load(&registry, &states);
+        let templates =
+            template_entity::Templates::load(&config.templates, &registry, &states, &restore);
         let app = Self {
             config,
             auth: auth::Auth::load(config_dir)?,
@@ -94,6 +98,7 @@ impl App {
             automations,
             helpers,
             groups,
+            templates,
             restore,
             traces: trace::Traces::default(),
             lovelace,
@@ -133,6 +138,12 @@ impl App {
         ];
         if self.mqtt.get().is_some() {
             c.extend(["mqtt", "binary_sensor"]);
+        }
+        if !self.templates.is_empty() {
+            c.push("template");
+            if self.templates.has_binary_sensor() && !c.contains(&"binary_sensor") {
+                c.push("binary_sensor");
+            }
         }
         c
     }
@@ -209,6 +220,7 @@ fn main() {
         if let Some(settings) = mqtt {
             let _ = app.mqtt.set(mqtt::Mqtt::start(app.clone(), settings));
         }
+        template_entity::start(&app);
         automation::start(&app);
         group::start(app.clone());
         restore::start(&app);

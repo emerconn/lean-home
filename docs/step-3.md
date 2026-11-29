@@ -95,3 +95,21 @@ Checked against HA 2026.11.2's `compat/fixtures/step3/helpers-groups.json`
 (`compat/record-step3-helpers.py`) in `helpers::tests::replay_helpers_fixture` and
 `group::tests::replay_light_group_fixture`, plus `group::tests::light_group_service_forwarding`.
 Binary size and memory measurements were not taken for this PR.
+
+## Template entities (`template:`)
+
+- **State-based and trigger-based `sensor` / `binary_sensor` (`template_entity.rs`, `config.rs`,
+  `automation.rs`, `main.rs`)**: loads `template:` blocks from `configuration.yaml` (including
+  package list merging), resolves `unique_id` against `.storage/core.entity_registry` (respecting
+  `disabled_by`), supports `availability`, `icon`, `entity_picture`, `attributes` (scalar and
+  nested templates), `device_class`, `unit_of_measurement`, `state_class`, `this.state`, and
+  `trigger` / `condition` blocks via `automation::spawn_triggers`. State-based entities re-evaluate
+  reactively from `template::Listeners` (including chained template entities and minute-tick
+  timers when `listeners.time` is set); trigger-based entities start at `unknown` (or restored
+  state) and update when their triggers fire.
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/template-entities.json`
+(`compat/record-step3-template-entities.py`) in
+`template_entity::tests::step3_template_entities_replay_ha_recording` and
+`template_entity::tests::package_merge_and_trigger_condition`. Binary size and memory
+measurements were not taken for this PR.

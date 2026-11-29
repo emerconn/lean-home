@@ -1,0 +1,239 @@
+{
+  "ha_version": "2026.11.2",
+  "steps": [
+    {
+      "step": "initial_before_sources",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "unavailable",
+          "attributes": {
+            "state_class": "measurement",
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "unavailable",
+          "attributes": {
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "unknown",
+          "attributes": {
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "sources_80_40",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "120.0",
+          "attributes": {
+            "state_class": "measurement",
+            "raw_a": 80,
+            "doubled": 160.0,
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "off",
+          "attributes": {
+            "threshold": "150",
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "unknown",
+          "attributes": {
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "raw_a_120_triggers_high_power_and_icon",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "160.0",
+          "attributes": {
+            "state_class": "measurement",
+            "raw_a": 120,
+            "doubled": 240.0,
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash-alert",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "on",
+          "attributes": {
+            "threshold": "150",
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "unknown",
+          "attributes": {
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "raw_a_unavailable",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "unavailable",
+          "attributes": {
+            "state_class": "measurement",
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash-alert",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "unavailable",
+          "attributes": {
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "unknown",
+          "attributes": {
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "raw_a_recovered_50",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "90.0",
+          "attributes": {
+            "state_class": "measurement",
+            "raw_a": 50,
+            "doubled": 100.0,
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "off",
+          "attributes": {
+            "threshold": "150",
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "unknown",
+          "attributes": {
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "pulse_tick1",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "90.0",
+          "attributes": {
+            "state_class": "measurement",
+            "raw_a": 50,
+            "doubled": 100.0,
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "off",
+          "attributes": {
+            "threshold": "150",
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "1",
+          "attributes": {
+            "last_pulse": "tick1",
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    },
+    {
+      "step": "pulse_tick2",
+      "states": {
+        "sensor.power_watts": {
+          "entity_id": "sensor.power_watts",
+          "state": "90.0",
+          "attributes": {
+            "state_class": "measurement",
+            "raw_a": 50,
+            "doubled": 100.0,
+            "unit_of_measurement": "W",
+            "device_class": "power",
+            "icon": "mdi:flash",
+            "friendly_name": "Power Watts"
+          }
+        },
+        "binary_sensor.high_power": {
+          "entity_id": "binary_sensor.high_power",
+          "state": "off",
+          "attributes": {
+            "threshold": "150",
+            "device_class": "problem",
+            "friendly_name": "High Power"
+          }
+        },
+        "sensor.pulse_counter": {
+          "entity_id": "sensor.pulse_counter",
+          "state": "2",
+          "attributes": {
+            "last_pulse": "tick2",
+            "friendly_name": "Pulse Counter"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -60,6 +60,7 @@ All recorded from `HA_IMAGE` with `HA_FRONTEND`; see [`compat/README.md`](../com
 | `compat/fixtures/step2/pr3-actions-events.json` | `compat/record-pr3.py` in the HA image | |
 | `compat/fixtures/step2/pr4-blueprints.json` | `compat/record-pr4.py` in the HA image ([command](../compat/README.md#blueprints)) | |
 | `compat/fixtures/step2/pr5-sun.json` | `compat/record-pr5.py` in the HA image ([command](../compat/README.md#step-2-sun-fixture)) | |
+| `compat/fixtures/step3/template-entities.json` | `compat/record-step3-template-entities.py` in the HA image ([command](../compat/README.md#step-3-template-entities-fixture)) | |
 
 ### Code that follows upstream source
 
@@ -86,6 +87,7 @@ Paths are in the HA Core repository (`github.com/home-assistant/core`), at the `
 | `restore.rs` | `helpers/restore_state.py` (`StoredState`, `async_get_stored_states`, dump timing, expiry) |
 | `trace.rs` | `helpers/trace.py`, `components/trace/{models,websocket_api}.py` |
 | `template.rs` | `helpers/template/` (the package and its `extensions/`), `helpers/event.py` (`TrackTemplateResultInfo`), `handle_render_template` in `components/websocket_api/commands.py` |
+| `template_entity.rs` | `components/template/` (`config.py`, `template_entity.py`, `sensor.py`, `binary_sensor.py`) |
 | `config.rs` | annotatedyaml `loader.py` and `constructors.py` (not in HA Core; in the image); PyYAML's resolver; `core_config.py` (core config, units); `config.py` (`extract_domain_configs`, `merge_packages_config`, `_recursive_merge`), `components/{automation,script}/config.py` (`PACKAGE_MERGE_HINT`); `util/unit_system.py` |
 | `mqtt/abbreviations.rs` | `components/mqtt/abbreviations.py`. Says "regenerate", but there is no generator script yet: update it by hand from the diff |
 | `mqtt/entity.rs` | `components/mqtt/{switch,binary_sensor,sensor}.py`, `components/mqtt/light/`, `components/mqtt/{entity,models}.py` |

@@ -132,7 +132,7 @@ integration, and none needing Python.
   `lovelace/resources`) and `/local` (the config dir's `www/`).
 - [x] [Helpers](step-3.md#helpers-and-light-groups): `input_select`, `input_number`, `input_boolean`,
   `input_text`, `input_datetime` (YAML and UI), and groups (`group` config entries: light groups).
-- [ ] Template entities (`template:` sensors and binary sensors, trigger-based ones).
+- [x] Template entities (`template:` sensors and binary sensors, trigger-based ones).
 - [ ] `command_line` and `rest` sensors, `rest_command`.
 - [x] [`sun`, `person`, `zone`](step-3.md#sun-person-and-zone) (`sun.sun` and its sensors, `person`
   and `zone` YAML/storage entities, WS CRUD, `device_tracker` resolution, and `zone` condition).
