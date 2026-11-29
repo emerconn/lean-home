@@ -30,7 +30,7 @@ RUN touch crates/lean-home/src/main.rs \
 # time). Dropped: source maps, the ES5 build, and duplicate uncompressed/.br copies in
 # frontend_latest and static (keeping .gz for all languages, which works over both HTTP and HTTPS).
 # HA's Python: newer frontend releases require 3.14, as HA 2026.11 does.
-FROM python:3.14.10-alpine3.24 AS frontend
+FROM python:3.15.2-alpine3.24 AS frontend
 ARG HA_FRONTEND
 RUN test -n "$HA_FRONTEND" || { echo "build with --build-arg HA_FRONTEND=<compat/versions.env>"; exit 1; }
 RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip-version-check --target /fe "home-assistant-frontend==$HA_FRONTEND" \
