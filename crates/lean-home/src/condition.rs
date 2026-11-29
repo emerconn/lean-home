@@ -55,6 +55,10 @@ pub enum Condition {
         before_offset: chrono::Duration,
         after_offset: chrono::Duration,
     },
+    Zone {
+        entity_ids: Vec<String>,
+        zones: Vec<String>,
+    },
 }
 
 /// `cv.entity_ids`: a list, or a comma-separated string.
@@ -188,7 +192,27 @@ impl Condition {
                     after_offset: parse_offset("after_offset")?,
                 }
             }
-            // shortcut: zone, device… conditions come with the configs that use them.
+            "zone" => {
+                let ents = entity_ids(
+                    m.get("entity_id")
+                        .ok_or("zone condition: required key 'entity_id' missing")?,
+                );
+                let zones = entity_ids(
+                    m.get("zone")
+                        .ok_or("zone condition: required key 'zone' missing")?,
+                );
+                if ents.is_empty() {
+                    return Err("zone condition: entity_id cannot be empty".into());
+                }
+                if zones.is_empty() {
+                    return Err("zone condition: zone cannot be empty".into());
+                }
+                Self::Zone {
+                    entity_ids: ents,
+                    zones,
+                }
+            }
+            // shortcut: device… conditions come with the configs that use them.
             other => return Err(format!("condition type '{other}' is not supported yet")),
         })
     }
@@ -373,8 +397,56 @@ impl Condition {
                 *before_offset,
                 *after_offset,
             )),
+            Self::Zone { entity_ids, zones } => Ok(eval_zone(ev, at, entity_ids, zones)),
         }
     }
+}
+
+/// HA's `components/zone/condition.py` `zone()`.
+fn eval_zone(ev: &Eval, at: &Option<ElementRef>, entity_ids: &[String], zones: &[String]) -> bool {
+    let pass = entity_ids.iter().all(|eid| {
+        let Some(ent) = ev.states.get(eid) else {
+            return false;
+        };
+        if matches!(ent.state.as_str(), "unknown" | "unavailable") {
+            return false;
+        }
+        zones.iter().any(|zid| {
+            let Some(z) = ev.states.get(zid) else {
+                return false;
+            };
+            if let (Some(lat), Some(lon), Some(z_lat), Some(z_lon), Some(z_rad)) = (
+                ent.attributes.get("latitude").and_then(Value::as_f64),
+                ent.attributes.get("longitude").and_then(Value::as_f64),
+                z.attributes.get("latitude").and_then(Value::as_f64),
+                z.attributes.get("longitude").and_then(Value::as_f64),
+                z.attributes.get("radius").and_then(Value::as_f64),
+            ) {
+                let acc = ent
+                    .attributes
+                    .get("gps_accuracy")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                return crate::zone::in_zone(z_lat, z_lon, z_rad, lat, lon, acc);
+            }
+            if zid == "zone.home" && ent.state == "home" {
+                return true;
+            }
+            if z.attributes
+                .get("friendly_name")
+                .and_then(Value::as_str)
+                .is_some_and(|n| n == ent.state)
+            {
+                return true;
+            }
+            ent.attributes
+                .get("in_zones")
+                .and_then(Value::as_array)
+                .is_some_and(|a| a.iter().any(|x| x.as_str() == Some(zid.as_str())))
+        })
+    });
+    ev.set(at, json!({"result": pass}));
+    pass
 }
 
 /// HA's `components/sun/condition.py` `sun()` evaluated at `now`.
@@ -876,12 +948,75 @@ mod tests {
         assert_eq!(r, Ok(true));
         assert!(
             Condition::parse(
-                &json!({"condition": "zone", "entity_id": "person.a", "zone": "zone.home"})
+                &json!({"condition": "device", "device_id": "abc", "domain": "light", "entity_id": "light.a", "type": "is_on"})
             )
             .is_err()
         );
+        assert!(
+            Condition::parse(
+                &json!({"condition": "zone", "entity_id": "person.a", "zone": "zone.home"})
+            )
+            .is_ok()
+        );
         assert!(Condition::parse(&json!({"condition": "sun"})).is_err());
         assert!(Condition::parse(&json!({"condition": "sun", "after": "sunset"})).is_ok());
+
+        let states = Arc::new(States::default());
+        let obj = |v: Value| v.as_object().unwrap().clone();
+        states.set(
+            "zone.home",
+            "0",
+            obj(json!({"latitude": 51.5074, "longitude": -0.1278, "radius": 100.0, "friendly_name": "Home"})),
+            crate::state::Context::new(None),
+        );
+        states.set(
+            "person.alice",
+            "home",
+            obj(json!({"in_zones": ["zone.home"]})),
+            crate::state::Context::new(None),
+        );
+        states.set(
+            "device_tracker.gps",
+            "not_home",
+            obj(json!({"latitude": 51.5074, "longitude": -0.1278, "gps_accuracy": 10.0})),
+            crate::state::Context::new(None),
+        );
+        states.set(
+            "device_tracker.far",
+            "not_home",
+            obj(json!({"latitude": 51.6, "longitude": -0.3, "gps_accuracy": 10.0})),
+            crate::state::Context::new(None),
+        );
+        let ev = Eval {
+            states: &states,
+            vars: &Map::new(),
+            trace: None,
+            core: None,
+        };
+        assert_eq!(
+            Condition::parse(
+                &json!({"condition": "zone", "entity_id": "person.alice", "zone": "zone.home"})
+            )
+            .unwrap()
+            .check(&ev, "c/0", None),
+            Ok(true)
+        );
+        assert_eq!(
+            Condition::parse(
+                &json!({"condition": "zone", "entity_id": "device_tracker.gps", "zone": "zone.home"})
+            )
+            .unwrap()
+            .check(&ev, "c/1", None),
+            Ok(true)
+        );
+        assert_eq!(
+            Condition::parse(
+                &json!({"condition": "zone", "entity_id": "device_tracker.far", "zone": "zone.home"})
+            )
+            .unwrap()
+            .check(&ev, "c/2", None),
+            Ok(false)
+        );
     }
 
     #[test]

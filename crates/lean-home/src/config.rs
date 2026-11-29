@@ -17,6 +17,10 @@ pub struct Config {
     pub automations: Vec<Value>,
     /// `script:` / `script <label>:`, merged by script id.
     pub scripts: Map<String, Value>,
+    /// `zone:` / `zone <label>:` entries.
+    pub zones: Vec<Value>,
+    /// `person:` / `person <label>:` entries.
+    pub persons: Vec<Value>,
 }
 
 /// HA's `Config` location and units (`core_config.py`), with its defaults.
@@ -284,6 +288,18 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 Value::Null => {}
                 _ => return Err(format!("{key}: expected a dictionary of scripts")),
             }
+        } else if domain_key(key, "zone") {
+            match value {
+                Value::Array(a) => config.zones.extend(a.iter().cloned()),
+                Value::Null => {}
+                v => config.zones.push(v.clone()),
+            }
+        } else if domain_key(key, "person") {
+            match value {
+                Value::Array(a) => config.persons.extend(a.iter().cloned()),
+                Value::Null => {}
+                v => config.persons.push(v.clone()),
+            }
         }
     }
     Ok(config)
@@ -291,11 +307,11 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
 
 /// How HA merges a package's domain into the main config: a list domain's entries are appended,
 /// a dict domain's keys merged (each integration says which; `PACKAGE_MERGE_HINT`).
-// shortcut: only the domains lean-home reads are merged (`automation` lists, `script` dicts);
-// the others stay in the packages, which nothing reads yet. Add each with its integration.
+// shortcut: only the domains lean-home reads are merged (`automation`, `zone`, `person` lists,
+// `script` dicts); the others stay in the packages, which nothing reads yet. Add each with its integration.
 fn merge_hint(domain: &str) -> Option<bool> {
     match domain {
-        "automation" => Some(true),
+        "automation" | "zone" | "person" => Some(true),
         "script" => Some(false),
         _ => None,
     }

@@ -1,0 +1,750 @@
+{
+  "ha_version": "2026.11.2",
+  "sun_entities": [
+    {
+      "entity_id": "sensor.sun_next_dawn",
+      "state": "2026-11-29T07:00:54+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next dawn"
+      }
+    },
+    {
+      "entity_id": "sensor.sun_next_dusk",
+      "state": "2026-11-29T16:36:18+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next dusk"
+      }
+    },
+    {
+      "entity_id": "sensor.sun_next_midnight",
+      "state": "2026-11-29T23:49:11+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next midnight"
+      }
+    },
+    {
+      "entity_id": "sensor.sun_next_noon",
+      "state": "2026-11-29T11:48:37+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next noon"
+      }
+    },
+    {
+      "entity_id": "sensor.sun_next_rising",
+      "state": "2026-11-29T07:40:16+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next rising"
+      }
+    },
+    {
+      "entity_id": "sensor.sun_next_setting",
+      "state": "2026-11-29T15:56:57+00:00",
+      "attributes": {
+        "device_class": "timestamp",
+        "friendly_name": "Sun Next setting"
+      }
+    },
+    {
+      "entity_id": "sun.sun",
+      "state": "below_horizon",
+      "attributes": {
+        "next_dawn": "2026-11-29T07:00:54.592493+00:00",
+        "next_dusk": "2026-11-29T16:36:18.598079+00:00",
+        "next_midnight": "2026-11-29T23:49:11+00:00",
+        "next_noon": "2026-11-29T11:48:37+00:00",
+        "next_rising": "2026-11-29T07:40:16.610610+00:00",
+        "next_setting": "2026-11-29T15:56:57.958830+00:00",
+        "elevation": -59.14,
+        "azimuth": 16.38,
+        "rising": true,
+        "friendly_name": "Sun"
+      }
+    }
+  ],
+  "ws": [
+    {
+      "name": "zone_list_initial",
+      "request": {
+        "type": "zone/list"
+      },
+      "response": {
+        "id": 1,
+        "type": "result",
+        "success": true,
+        "result": []
+      }
+    },
+    {
+      "name": "zone_create",
+      "request": {
+        "type": "zone/create",
+        "name": "Gym",
+        "latitude": 51.5,
+        "longitude": -0.12,
+        "radius": 100,
+        "icon": "mdi:dumbbell",
+        "passive": false
+      },
+      "response": {
+        "id": 2,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "gym",
+          "name": "Gym",
+          "latitude": 51.5,
+          "longitude": -0.12,
+          "radius": 100.0,
+          "icon": "mdi:dumbbell",
+          "passive": false
+        }
+      }
+    },
+    {
+      "name": "zone_list_after_create",
+      "request": {
+        "type": "zone/list"
+      },
+      "response": {
+        "id": 3,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "gym",
+            "name": "Gym",
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "icon": "mdi:dumbbell",
+            "passive": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "person_list_initial",
+      "request": {
+        "type": "person/list"
+      },
+      "response": {
+        "id": 4,
+        "type": "result",
+        "success": true,
+        "result": {
+          "storage": [],
+          "config": [
+            {
+              "name": "Alice",
+              "id": "alice",
+              "device_trackers": [
+                "device_tracker.alice_phone"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "person_create",
+      "request": {
+        "type": "person/create",
+        "name": "Bob",
+        "user_id": "85962e112768485ea25e25076df23a90",
+        "device_trackers": [
+          "device_tracker.bob_phone"
+        ]
+      },
+      "response": {
+        "id": 5,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "bob",
+          "name": "Bob",
+          "user_id": "85962e112768485ea25e25076df23a90",
+          "device_trackers": [
+            "device_tracker.bob_phone"
+          ]
+        }
+      }
+    },
+    {
+      "name": "person_list_after_create",
+      "request": {
+        "type": "person/list"
+      },
+      "response": {
+        "id": 6,
+        "type": "result",
+        "success": true,
+        "result": {
+          "storage": [
+            {
+              "id": "bob",
+              "name": "Bob",
+              "user_id": "85962e112768485ea25e25076df23a90",
+              "device_trackers": [
+                "device_tracker.bob_phone"
+              ]
+            }
+          ],
+          "config": [
+            {
+              "name": "Alice",
+              "id": "alice",
+              "device_trackers": [
+                "device_tracker.alice_phone"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "tracking_steps": [
+    {
+      "step": "alice_home_state",
+      "tracker_set": {
+        "entity_id": "device_tracker.alice_phone",
+        "state": "home",
+        "attributes": {}
+      },
+      "persons": [
+        {
+          "entity_id": "person.alice",
+          "state": "home",
+          "attributes": {
+            "editable": false,
+            "id": "alice",
+            "device_trackers": [
+              "device_tracker.alice_phone"
+            ],
+            "in_zones": [
+              "zone.home"
+            ],
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "source": "device_tracker.alice_phone",
+            "friendly_name": "Alice"
+          }
+        },
+        {
+          "entity_id": "person.bob",
+          "state": "unknown",
+          "attributes": {
+            "editable": true,
+            "id": "bob",
+            "device_trackers": [
+              "device_tracker.bob_phone"
+            ],
+            "in_zones": [],
+            "user_id": "85962e112768485ea25e25076df23a90",
+            "friendly_name": "Bob"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "entity_id": "zone.gym",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:dumbbell",
+            "friendly_name": "Gym"
+          }
+        },
+        {
+          "entity_id": "zone.home",
+          "state": "1",
+          "attributes": {
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "radius": 100,
+            "passive": false,
+            "persons": [
+              "person.alice"
+            ],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:home",
+            "friendly_name": "Test Home"
+          }
+        },
+        {
+          "entity_id": "zone.secret_spot",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "radius": 100.0,
+            "passive": true,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "friendly_name": "Secret Spot"
+          }
+        },
+        {
+          "entity_id": "zone.work",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "radius": 150.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "icon": "mdi:briefcase",
+            "friendly_name": "Work"
+          }
+        }
+      ]
+    },
+    {
+      "step": "alice_gps_in_work_zone",
+      "tracker_set": {
+        "entity_id": "device_tracker.alice_phone",
+        "state": "not_home",
+        "attributes": {
+          "source_type": "gps",
+          "latitude": 51.515,
+          "longitude": -0.14,
+          "gps_accuracy": 10
+        }
+      },
+      "persons": [
+        {
+          "entity_id": "person.alice",
+          "state": "not_home",
+          "attributes": {
+            "editable": false,
+            "id": "alice",
+            "device_trackers": [
+              "device_tracker.alice_phone"
+            ],
+            "in_zones": [],
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "gps_accuracy": 10,
+            "source": "device_tracker.alice_phone",
+            "friendly_name": "Alice"
+          }
+        },
+        {
+          "entity_id": "person.bob",
+          "state": "unknown",
+          "attributes": {
+            "editable": true,
+            "id": "bob",
+            "device_trackers": [
+              "device_tracker.bob_phone"
+            ],
+            "in_zones": [],
+            "user_id": "85962e112768485ea25e25076df23a90",
+            "friendly_name": "Bob"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "entity_id": "zone.gym",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:dumbbell",
+            "friendly_name": "Gym"
+          }
+        },
+        {
+          "entity_id": "zone.home",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "radius": 100,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:home",
+            "friendly_name": "Test Home"
+          }
+        },
+        {
+          "entity_id": "zone.secret_spot",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "radius": 100.0,
+            "passive": true,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "friendly_name": "Secret Spot"
+          }
+        },
+        {
+          "entity_id": "zone.work",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "radius": 150.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "icon": "mdi:briefcase",
+            "friendly_name": "Work"
+          }
+        }
+      ]
+    },
+    {
+      "step": "alice_gps_in_passive_zone",
+      "tracker_set": {
+        "entity_id": "device_tracker.alice_phone",
+        "state": "not_home",
+        "attributes": {
+          "source_type": "gps",
+          "latitude": 51.53,
+          "longitude": -0.1,
+          "gps_accuracy": 10
+        }
+      },
+      "persons": [
+        {
+          "entity_id": "person.alice",
+          "state": "not_home",
+          "attributes": {
+            "editable": false,
+            "id": "alice",
+            "device_trackers": [
+              "device_tracker.alice_phone"
+            ],
+            "in_zones": [],
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "gps_accuracy": 10,
+            "source": "device_tracker.alice_phone",
+            "friendly_name": "Alice"
+          }
+        },
+        {
+          "entity_id": "person.bob",
+          "state": "unknown",
+          "attributes": {
+            "editable": true,
+            "id": "bob",
+            "device_trackers": [
+              "device_tracker.bob_phone"
+            ],
+            "in_zones": [],
+            "user_id": "85962e112768485ea25e25076df23a90",
+            "friendly_name": "Bob"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "entity_id": "zone.gym",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:dumbbell",
+            "friendly_name": "Gym"
+          }
+        },
+        {
+          "entity_id": "zone.home",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "radius": 100,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:home",
+            "friendly_name": "Test Home"
+          }
+        },
+        {
+          "entity_id": "zone.secret_spot",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "radius": 100.0,
+            "passive": true,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "friendly_name": "Secret Spot"
+          }
+        },
+        {
+          "entity_id": "zone.work",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "radius": 150.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "icon": "mdi:briefcase",
+            "friendly_name": "Work"
+          }
+        }
+      ]
+    },
+    {
+      "step": "alice_gps_away",
+      "tracker_set": {
+        "entity_id": "device_tracker.alice_phone",
+        "state": "not_home",
+        "attributes": {
+          "source_type": "gps",
+          "latitude": 51.6,
+          "longitude": -0.3,
+          "gps_accuracy": 10
+        }
+      },
+      "persons": [
+        {
+          "entity_id": "person.alice",
+          "state": "not_home",
+          "attributes": {
+            "editable": false,
+            "id": "alice",
+            "device_trackers": [
+              "device_tracker.alice_phone"
+            ],
+            "in_zones": [],
+            "latitude": 51.6,
+            "longitude": -0.3,
+            "gps_accuracy": 10,
+            "source": "device_tracker.alice_phone",
+            "friendly_name": "Alice"
+          }
+        },
+        {
+          "entity_id": "person.bob",
+          "state": "unknown",
+          "attributes": {
+            "editable": true,
+            "id": "bob",
+            "device_trackers": [
+              "device_tracker.bob_phone"
+            ],
+            "in_zones": [],
+            "user_id": "85962e112768485ea25e25076df23a90",
+            "friendly_name": "Bob"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "entity_id": "zone.gym",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:dumbbell",
+            "friendly_name": "Gym"
+          }
+        },
+        {
+          "entity_id": "zone.home",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "radius": 100,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:home",
+            "friendly_name": "Test Home"
+          }
+        },
+        {
+          "entity_id": "zone.secret_spot",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "radius": 100.0,
+            "passive": true,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "friendly_name": "Secret Spot"
+          }
+        },
+        {
+          "entity_id": "zone.work",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "radius": 150.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "icon": "mdi:briefcase",
+            "friendly_name": "Work"
+          }
+        }
+      ]
+    },
+    {
+      "step": "bob_gps_in_gym_zone",
+      "tracker_set": {
+        "entity_id": "device_tracker.bob_phone",
+        "state": "not_home",
+        "attributes": {
+          "source_type": "gps",
+          "latitude": 51.5,
+          "longitude": -0.12,
+          "gps_accuracy": 15
+        }
+      },
+      "persons": [
+        {
+          "entity_id": "person.alice",
+          "state": "not_home",
+          "attributes": {
+            "editable": false,
+            "id": "alice",
+            "device_trackers": [
+              "device_tracker.alice_phone"
+            ],
+            "in_zones": [],
+            "latitude": 51.6,
+            "longitude": -0.3,
+            "gps_accuracy": 10,
+            "source": "device_tracker.alice_phone",
+            "friendly_name": "Alice"
+          }
+        },
+        {
+          "entity_id": "person.bob",
+          "state": "not_home",
+          "attributes": {
+            "editable": true,
+            "id": "bob",
+            "device_trackers": [
+              "device_tracker.bob_phone"
+            ],
+            "in_zones": [],
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "gps_accuracy": 15,
+            "source": "device_tracker.bob_phone",
+            "user_id": "85962e112768485ea25e25076df23a90",
+            "friendly_name": "Bob"
+          }
+        }
+      ],
+      "zones": [
+        {
+          "entity_id": "zone.gym",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5,
+            "longitude": -0.12,
+            "radius": 100.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:dumbbell",
+            "friendly_name": "Gym"
+          }
+        },
+        {
+          "entity_id": "zone.home",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.5074,
+            "longitude": -0.1278,
+            "radius": 100,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": true,
+            "icon": "mdi:home",
+            "friendly_name": "Test Home"
+          }
+        },
+        {
+          "entity_id": "zone.secret_spot",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.53,
+            "longitude": -0.1,
+            "radius": 100.0,
+            "passive": true,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "friendly_name": "Secret Spot"
+          }
+        },
+        {
+          "entity_id": "zone.work",
+          "state": "0",
+          "attributes": {
+            "latitude": 51.515,
+            "longitude": -0.14,
+            "radius": 150.0,
+            "passive": false,
+            "persons": [],
+            "device_trackers": [],
+            "editable": false,
+            "icon": "mdi:briefcase",
+            "friendly_name": "Work"
+          }
+        }
+      ]
+    }
+  ],
+  "storage_files": {}
+}

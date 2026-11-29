@@ -552,6 +552,32 @@ impl Conn {
             // The automation and script editors.
             "config/entity_registry/list" => ok(app.registry.list_entities().into()),
             "config/category_registry/list" => ok(json!([])),
+            "zone/list" => ok(app.zones.list()),
+            "zone/create" => match app.zones.create(&msg, &app.states) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
+            "zone/update" => match app.zones.update(&msg, &app.states) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
+            "zone/delete" => match app.zones.delete(&msg, &app.states) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
+            "person/list" => ok(app.persons.list()),
+            "person/create" => match app.persons.create(&msg, &app.states, &app.zones) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
+            "person/update" => match app.persons.update(&msg, &app.states, &app.zones) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
+            "person/delete" => match app.persons.delete(&msg, &app.states, &app.zones) {
+                Ok(v) => ok(v),
+                Err((code, m)) => vec![error(id, code, &m)],
+            },
             "blueprint/list" => {
                 let Some(domain) = msg["domain"].as_str() else {
                     return vec![error(

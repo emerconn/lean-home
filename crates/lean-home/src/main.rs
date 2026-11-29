@@ -7,6 +7,7 @@ mod editor;
 mod http;
 mod lovelace;
 mod mqtt;
+mod person;
 mod registry;
 mod restore;
 mod script;
@@ -17,6 +18,7 @@ mod template;
 mod trace;
 mod ws;
 mod yaml_dump;
+mod zone;
 
 #[cfg(test)]
 mod e2e_tests;
@@ -45,6 +47,8 @@ pub struct App {
     /// Script and automation run traces.
     pub traces: trace::Traces,
     pub lovelace: lovelace::Lovelace,
+    pub zones: zone::Zones,
+    pub persons: person::Persons,
 }
 
 impl App {
@@ -60,6 +64,9 @@ impl App {
         let states: Arc<state::States> = Arc::default();
         let restore = restore::Restore::load(config_dir);
         let lovelace = lovelace::Lovelace::load(config_dir);
+        let zones = zone::Zones::load(config_dir, &config.core, &config.zones, &states)?;
+        let persons = person::Persons::load(config_dir, &config.persons, &states, &zones)?;
+        sun::update_states(&states, &config.core, chrono::Utc::now());
         let scripts = script::Scripts::load(&config.scripts, &registry, &states, &restore);
         let automations = automation::Automations::load(
             &config.automations,
@@ -82,6 +89,8 @@ impl App {
             restore,
             traces: trace::Traces::default(),
             lovelace,
+            zones,
+            persons,
         };
         if demo {
             services::load_demo(&app.states);
@@ -104,6 +113,9 @@ impl App {
             "persistent_notification",
             "script",
             "automation",
+            "sun",
+            "person",
+            "zone",
         ];
         if self.mqtt.get().is_some() {
             c.extend(["mqtt", "binary_sensor"]);
@@ -185,6 +197,8 @@ fn main() {
         }
         automation::start(&app);
         restore::start(&app);
+        sun::start(&app);
+        person::start(&app);
         let listener = tokio::net::TcpListener::bind(listen)
             .await
             .unwrap_or_else(|e| exit(&format!("{listen}: {e}")));
