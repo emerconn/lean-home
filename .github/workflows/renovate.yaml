@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+  issues:
+    types: [edited]
 
 permissions:
   contents: read
@@ -13,6 +15,9 @@ concurrency:
 
 jobs:
   renovate:
+    if: >-
+      github.event_name != 'issues' ||
+      (github.event.issue.title == 'Dependency Dashboard' && github.event.sender.type == 'User')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
