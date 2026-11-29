@@ -1,4 +1,4 @@
-name: Renovate
+name: Renovate Dependencies
 
 on:
   schedule:
@@ -15,20 +15,24 @@ concurrency:
 
 jobs:
   renovate:
+    name: Run Renovate
     if: >-
       github.event_name != 'issues' ||
       (github.event.issue.title == 'Dependency Dashboard' && github.event.sender.type == 'User')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
       # App token, not GITHUB_TOKEN, so Renovate's PRs trigger CI
-      - id: token
+      - name: Create app token
+        id: token
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
       # self-hosted Renovate CLI
-      - uses: renovatebot/github-action@v46
+      - name: Run Renovate
+        uses: renovatebot/github-action@v46
         with:
           token: ${{ steps.token.outputs.token }}
         env:
