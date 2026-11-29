@@ -10,6 +10,7 @@ permissions:
 jobs:
   # tag + GitHub Release for any version not yet released
   release:
+    name: Tag & create GitHub release
     if: github.repository_owner == 'emerconn'
     runs-on: ubuntu-latest
     steps:
@@ -33,6 +34,7 @@ jobs:
 
   # open/update the release PR (version bump + changelog)
   release-pr:
+    name: Open or update release PR
     if: github.repository_owner == 'emerconn'
     runs-on: ubuntu-latest
     concurrency:

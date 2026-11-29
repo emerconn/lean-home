@@ -1,4 +1,4 @@
-name: Compat
+name: HA Compatibility Replay
 
 on:
   # No paths-ignore: `replay` is a required check, and a workflow that never runs blocks the merge.
@@ -19,6 +19,7 @@ env:
 
 jobs:
   compat-changes:
+    name: Detect replay changes
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -35,6 +36,7 @@ jobs:
   # Replay the recorded HA sessions (compat/fixtures) against lean-home and diff the results. One job for all
   # scenarios: as parallel jobs each paid the setup and a cold Chromium, and the total got slower.
   replay:
+    name: Replay recorded HA sessions
     needs: compat-changes
     if: needs.compat-changes.outputs.code == 'true'
     runs-on: ubuntu-latest

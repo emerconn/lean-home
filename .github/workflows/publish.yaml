@@ -1,4 +1,4 @@
-name: Publish image
+name: Publish Docker Image
 
 # A release (release-plz tags it and creates the GitHub release with an app token, so this runs)
 # pushes the multi-arch Docker image (linux/amd64, linux/arm64) to GHCR:
@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   build:
+    name: Build & push arch image
     strategy:
       fail-fast: false
       matrix:
@@ -69,6 +70,7 @@ jobs:
           retention-days: 1
 
   merge:
+    name: Publish multi-arch manifest
     needs: build
     runs-on: ubuntu-latest
     env:

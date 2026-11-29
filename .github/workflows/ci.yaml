@@ -1,4 +1,4 @@
-name: CI
+name: Build, Test & Docker Image
 
 on:
   # No paths-ignore: `ci` is a required check, and a workflow that never runs blocks the merge.
@@ -20,6 +20,7 @@ env:
 
 jobs:
   ci-changes:
+    name: Detect code changes
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -34,6 +35,7 @@ jobs:
           if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(renovate|release-plz|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
 
   ci:
+    name: Rust fmt, clippy, test & release binary
     needs: ci-changes
     if: needs.ci-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -61,6 +63,7 @@ jobs:
 
   # The Docker image (Dockerfile) builds and serves: not published, that comes with releases.
   image:
+    name: Docker image
     needs: ci-changes
     if: needs.ci-changes.outputs.code == 'true'
     strategy:
