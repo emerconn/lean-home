@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2](https://github.com/emerconn/lean-home/compare/v0.0.1...v0.0.2) - 2026-11-29
+
+### Other
+
+- install Rust from rust-toolchain.toml in Dockerfile via rustup ([#81](https://github.com/emerconn/lean-home/pull/81))
+- *(automation)* allow 3..=4 ticks in 62s time_pattern window ([#78](https://github.com/emerconn/lean-home/pull/78))
+- *(compat)* organize fixtures and recorders by feature ([#77](https://github.com/emerconn/lean-home/pull/77))
+- skip unrelated workflow runs, rename workflows/jobs, and fix test flake ([#63](https://github.com/emerconn/lean-home/pull/63))
+
 ## [0.0.1](https://github.com/emerconn/lean-home/compare/v0.0.0...v0.0.1) - 2026-11-29
 
 ### Added
