@@ -27,8 +27,8 @@ RUN touch crates/lean-home/src/main.rs \
  && rm -rf target
 
 # The frontend from the pinned home-assistant-frontend wheel (pure data, no Python needed at run
-# time). Dropped: the source maps and the ES5 build for old browsers (both unused by current
-# browsers; trimming the rest is on the roadmap).
+# time). Dropped: source maps, the ES5 build, and duplicate uncompressed/.br copies in
+# frontend_latest and static (keeping .gz for all languages, which works over both HTTP and HTTPS).
 # HA's Python: newer frontend releases require 3.14, as HA 2026.11 does.
 FROM python:3.15.2-alpine3.24 AS frontend
 ARG HA_FRONTEND
@@ -36,7 +36,9 @@ RUN test -n "$HA_FRONTEND" || { echo "build with --build-arg HA_FRONTEND=<compat
 RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip-version-check --target /fe "home-assistant-frontend==$HA_FRONTEND" \
  && cd /fe/hass_frontend \
  && rm -rf frontend_es5 \
- && find . -name '*.map' -delete -o -name '*.map.gz' -delete -o -name '*.map.br' -delete
+ && find . -name '*.map' -delete -o -name '*.map.gz' -delete -o -name '*.map.br' -delete \
+ && find frontend_latest static -name '*.br' -delete \
+ && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do if [ -f "$f.gz" ]; then rm "$f"; fi; done' _ {} +
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
