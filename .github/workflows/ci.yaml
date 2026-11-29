@@ -34,7 +34,7 @@ jobs:
         id: diff
         run: |
           files=$(git diff --name-only "${{ github.event.pull_request.base.sha || github.event.before }}" HEAD)
-          if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(renovate|release-plz|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
+          if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(renovate|release|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
 
   ci:
     name: Rust fmt, clippy, test & release binary

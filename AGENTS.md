@@ -6,7 +6,7 @@ Home Assistant–compatible core in Rust for tiny hardware (1 GB ARM64). Design:
 - Upstream versions we match (HA, frontend, Mosquitto…) are pinned only in `compat/versions.env`; `docs/compatibility.md` lists what depends on each and how to upgrade. Stay on HA `2026.11.2` until roadmap step 2.4 is done.
 - Check before PR: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 - No pushes to `main` and no stacked branches: always branch off `origin/main` after the previous PR merges (`git switch -c <new> origin/main`), and target `main`. Squash merge; PR title = commit, Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`).
-- Don't edit `CHANGELOG.md` or crate versions; release-plz owns them.
+- Don't edit `CHANGELOG.md` or crate versions; the release workflow owns them.
 - Start of session: check `git log`, open PRs, and `docs/roadmap.md`.
 
 ## Every PR: Docs and Gaps
