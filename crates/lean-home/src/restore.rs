@@ -96,6 +96,7 @@ impl Restore {
             .entity_ids()
             .into_iter()
             .chain(app.scripts.entity_ids())
+            .chain(app.helpers.entity_ids())
         {
             let Some(s) = app
                 .states

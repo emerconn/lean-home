@@ -619,7 +619,10 @@ impl Conn {
             }
             "config_entries/subscribe" => {
                 self.subs.insert(id, Sub::Silent);
-                let loaded: Vec<&str> = app.mqtt.get().map_or(vec![], |_| vec!["mqtt"]);
+                let mut loaded = vec!["group"];
+                if app.mqtt.get().is_some() {
+                    loaded.push("mqtt");
+                }
                 vec![
                     result(id, Value::Null),
                     event(id, app.registry.config_entries_event(&loaded)),
@@ -638,7 +641,16 @@ impl Conn {
                 }
                 vec![result(id, Value::Null), event(id, platforms)]
             }
-            _ => vec![error(id, "unknown_command", "Unknown command.")],
+            cmd => {
+                if let Some(res) = app.helpers.handle_ws(cmd, &msg, &app.states, &self.user.id) {
+                    match res {
+                        Ok(v) => ok(v),
+                        Err((code, m)) => vec![error(id, code, &m)],
+                    }
+                } else {
+                    vec![error(id, "unknown_command", "Unknown command.")]
+                }
+            }
         }
     }
 

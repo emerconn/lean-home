@@ -4,6 +4,8 @@ mod blueprint;
 mod condition;
 mod config;
 mod editor;
+mod group;
+mod helpers;
 mod http;
 mod lovelace;
 mod mqtt;
@@ -43,6 +45,8 @@ pub struct App {
     pub config: config::Config,
     pub scripts: script::Scripts,
     pub automations: automation::Automations,
+    pub helpers: helpers::Helpers,
+    pub groups: group::Groups,
     pub restore: restore::Restore,
     /// Script and automation run traces.
     pub traces: trace::Traces,
@@ -75,6 +79,8 @@ impl App {
             &states,
             &restore,
         );
+        let helpers = helpers::Helpers::load(config_dir, &config, &registry, &states, &restore);
+        let groups = group::Groups::load(&registry, &states);
         let app = Self {
             config,
             auth: auth::Auth::load(config_dir)?,
@@ -86,6 +92,8 @@ impl App {
             mqtt: OnceLock::new(),
             scripts,
             automations,
+            helpers,
+            groups,
             restore,
             traces: trace::Traces::default(),
             lovelace,
@@ -116,6 +124,12 @@ impl App {
             "sun",
             "person",
             "zone",
+            "input_boolean",
+            "input_select",
+            "input_number",
+            "input_text",
+            "input_datetime",
+            "group",
         ];
         if self.mqtt.get().is_some() {
             c.extend(["mqtt", "binary_sensor"]);
@@ -196,6 +210,7 @@ fn main() {
             let _ = app.mqtt.set(mqtt::Mqtt::start(app.clone(), settings));
         }
         automation::start(&app);
+        group::start(app.clone());
         restore::start(&app);
         sun::start(&app);
         person::start(&app);

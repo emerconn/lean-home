@@ -68,3 +68,30 @@ Checked against HA 2026.11.2's `compat/fixtures/step3/sun-person-zone.json`
 (`compat/record-step3-sun-person-zone.py`) in `sun::tests::sun_entities_match_ha_step3_fixture` and
 `person::tests::person_and_zone_match_ha_step3_fixture`. Binary size and memory measurements were
 not taken for this PR.
+
+## Helpers and light groups
+
+(Done: `crates/lean-home/src/helpers.rs`, `crates/lean-home/src/group.rs`,
+`crates/lean-home/src/config.rs`, `crates/lean-home/src/services.rs`, `crates/lean-home/src/ws.rs`,
+`crates/lean-home/src/restore.rs`, `crates/lean-home/src/main.rs`.)
+
+- **Input helpers (`helpers.rs`, `config.rs`, `ws.rs`, `services.rs`, `restore.rs`)**: loads
+  `input_boolean`, `input_select`, `input_number`, `input_text`, and `input_datetime` from
+  `configuration.yaml` (including package dict merging) and `.storage/input_*` (`version: 1`,
+  `minor_version: 2` for `input_select`, `1` for the rest), implements WS `*/list`, `*/create`,
+  `*/update`, and `*/delete` (with `slugify` unique IDs and atomic storage persistence), restores
+  last states via `.storage/core.restore_state` when `initial` is omitted, and handles all helper
+  services (`input_boolean.{turn_on,turn_off,toggle}`, `homeassistant.{turn_on,turn_off,toggle}`,
+  `input_select.{select_option,select_next,select_previous,select_first,select_last,set_options}`,
+  `input_number.{set_value,increment,decrement}`, `input_text.set_value`, and
+  `input_datetime.set_datetime`).
+- **Light groups (`group.rs`, `services.rs`, `ws.rs`)**: loads enabled `group` config entries with
+  `group_type: "light"` from `.storage/core.config_entries`, aggregates state (`on`/`off`),
+  `supported_color_modes`, `color_mode`, averaged `brightness` and color attributes, and
+  `supported_features`, subscribes to member `state_changed` events to recompute on changes, and
+  forwards `light.{turn_on,turn_off,toggle}` calls to member lights.
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/helpers-groups.json`
+(`compat/record-step3-helpers.py`) in `helpers::tests::replay_helpers_fixture` and
+`group::tests::replay_light_group_fixture`, plus `group::tests::light_group_service_forwarding`.
+Binary size and memory measurements were not taken for this PR.
