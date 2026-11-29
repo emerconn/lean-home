@@ -1,0 +1,25 @@
+# Step 3 notes: the house's basics, native
+
+What each part of roadmap step 3 built and how it was checked against HA. The checklist is in
+[roadmap.md](roadmap.md#3-the-houses-basics-native); this page keeps the detail behind each checked
+item.
+
+## HTTP settings and reverse proxy
+
+(Done: `crates/lean-home/src/http.rs`, `crates/lean-home/src/main.rs`.) Reads `.storage/http`
+(`HTTPConfigStore` v3.1, `data.stable`: `use_x_forwarded_for` and `trusted_proxies` as IPv4/IPv6
+addresses or CIDRs, defaulting to `false` / empty if missing). An axum middleware (`forwarded_middleware`)
+matches HA's `forwarded_middleware`:
+
+- Rejects `X-Forwarded-For` / `X-Forwarded-Proto` / `X-Forwarded-Host` with `400: Bad Request` when
+  `use_x_forwarded_for` is `false` or the peer IP is not in `trusted_proxies`.
+- Walks `X-Forwarded-For` right-to-left skipping trusted proxies and selects the rightmost untrusted
+  address (or leftmost if all are trusted), and validates `X-Forwarded-Proto` (single value or
+  hop-matched count, no empty items) and `X-Forwarded-Host` (non-empty, rightmost item).
+- Attaches the resolved `ClientIp` to each request so `/auth/providers` (`preselect_remember_me`),
+  `/auth/login_flow` (`LoginGuard` backoff and flow IP binding), and `/auth/token` (`last_used_ip`)
+  use the real client address.
+
+Checked against HA 2026.11.2's `compat/fixtures/step3/http-proxy.json` (`compat/record-step3-http.py`)
+in `http::tests` and over real sockets in `e2e_tests::login_backoff_behind_trusted_proxy`.
+Binary size and memory measurements were not taken for this PR.

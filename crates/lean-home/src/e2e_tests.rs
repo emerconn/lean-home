@@ -446,3 +446,142 @@ async fn login_then_websocket() {
 
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[tokio::test]
+async fn login_backoff_behind_trusted_proxy() {
+    let dir = fixture_dir();
+    std::fs::write(
+        dir.join("config/.storage/http"),
+        json!({
+            "version": 3,
+            "minor_version": 1,
+            "key": "http",
+            "data": {
+                "stable": {
+                    "use_x_forwarded_for": true,
+                    "trusted_proxies": ["127.0.0.1/32"]
+                },
+                "pending": null,
+                "yaml_migration_done": true
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let app =
+        Arc::new(crate::App::load(&dir.join("config"), &dir.join("frontend"), false).unwrap());
+    let router = crate::http::router(app.clone(), &dir.join("frontend"));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+
+    // Public client IP behind trusted 127.0.0.1 proxy -> preselect_remember_me: false.
+    let (status, body) = request(
+        addr,
+        "GET",
+        "/auth/providers",
+        "X-Forwarded-For: 198.51.100.10\r\n",
+        "",
+    )
+    .await;
+    assert_eq!(status, 200);
+    let providers: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(providers["preselect_remember_me"], false);
+
+    // Invalid X-Forwarded-For -> 400: Bad Request.
+    let (status, body) = request(
+        addr,
+        "GET",
+        "/auth/providers",
+        "X-Forwarded-For: not-an-ip\r\n",
+        "",
+    )
+    .await;
+    assert_eq!(status, 400);
+    assert_eq!(body, "400: Bad Request");
+
+    let client_a: std::net::IpAddr = "198.51.100.10".parse().unwrap();
+    let client_b: std::net::IpAddr = "198.51.100.20".parse().unwrap();
+    let proxy_ip: std::net::IpAddr = "127.0.0.1".parse().unwrap();
+
+    // 5 failed logins from client_a via X-Forwarded-For trigger backoff only on client_a.
+    let cid = format!("http://{addr}/");
+    for _ in 0..5 {
+        let (s, b) = request(
+            addr,
+            "POST",
+            "/auth/login_flow",
+            "Content-Type: text/plain\r\nX-Forwarded-For: 198.51.100.10\r\n",
+            &json!({"client_id": cid, "handler": ["homeassistant", null], "redirect_uri": cid})
+                .to_string(),
+        )
+        .await;
+        assert_eq!(s, 200);
+        let flow_id = serde_json::from_str::<Value>(&b).unwrap()["flow_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let (s, b) = request(
+            addr,
+            "POST",
+            &format!("/auth/login_flow/{flow_id}"),
+            "Content-Type: text/plain\r\nX-Forwarded-For: 198.51.100.10\r\n",
+            &json!({"client_id": cid, "username": "dev", "password": "wrong"}).to_string(),
+        )
+        .await;
+        assert_eq!(s, 200);
+        assert_eq!(
+            serde_json::from_str::<Value>(&b).unwrap()["errors"]["base"],
+            "invalid_auth"
+        );
+    }
+
+    assert_eq!(
+        app.auth.guard.delay(client_a),
+        std::time::Duration::from_secs(1)
+    );
+    assert_eq!(app.auth.guard.delay(client_b), std::time::Duration::ZERO);
+    assert_eq!(app.auth.guard.delay(proxy_ip), std::time::Duration::ZERO);
+
+    // A successful login from client_b works with zero delay and doesn't clear client_a.
+    let (s, b) = request(
+        addr,
+        "POST",
+        "/auth/login_flow",
+        "Content-Type: text/plain\r\nX-Forwarded-For: 198.51.100.20\r\n",
+        &json!({"client_id": cid, "handler": ["homeassistant", null], "redirect_uri": cid})
+            .to_string(),
+    )
+    .await;
+    assert_eq!(s, 200);
+    let flow_b = serde_json::from_str::<Value>(&b).unwrap()["flow_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (s, b) = request(
+        addr,
+        "POST",
+        &format!("/auth/login_flow/{flow_b}"),
+        "Content-Type: text/plain\r\nX-Forwarded-For: 198.51.100.20\r\n",
+        &json!({"client_id": cid, "username": "dev", "password": "secret"}).to_string(),
+    )
+    .await;
+    assert_eq!(s, 200);
+    assert_eq!(
+        serde_json::from_str::<Value>(&b).unwrap()["type"],
+        "create_entry"
+    );
+    assert_eq!(
+        app.auth.guard.delay(client_a),
+        std::time::Duration::from_secs(1)
+    );
+
+    std::fs::remove_dir_all(dir).ok();
+}

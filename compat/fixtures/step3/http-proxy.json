@@ -1,0 +1,358 @@
+{
+  "ha_version": "2026.11.2",
+  "storage_http": {
+    "after_migrate_yaml": {
+      "version": 3,
+      "minor_version": 1,
+      "key": "http",
+      "data": {
+        "stable": {
+          "server_port": 8123,
+          "cors_allowed_origins": [
+            "https://cast.home-assistant.io"
+          ],
+          "login_attempts_threshold": -1,
+          "ip_ban_enabled": true,
+          "ssl_profile": "intermediate_v6",
+          "use_x_frame_options": true,
+          "created_at": "2026-11-29T00:21:42.273237+00:00",
+          "error": null,
+          "error_message": null
+        },
+        "pending": {
+          "server_port": 8123,
+          "use_x_forwarded_for": true,
+          "trusted_proxies": [
+            "127.0.0.1/32",
+            "172.16.0.0/12",
+            "::1/128"
+          ],
+          "ip_ban_enabled": true,
+          "login_attempts_threshold": 3,
+          "cors_allowed_origins": [
+            "https://cast.home-assistant.io"
+          ],
+          "ssl_profile": "intermediate_v6",
+          "use_x_frame_options": true,
+          "created_at": "2026-11-29T00:21:45.515046+00:00",
+          "error": null,
+          "error_message": null
+        },
+        "yaml_migration_done": true
+      }
+    },
+    "after_promote_pending": {
+      "version": 3,
+      "minor_version": 1,
+      "key": "http",
+      "data": {
+        "stable": {
+          "server_port": 8123,
+          "use_x_forwarded_for": true,
+          "trusted_proxies": [
+            "127.0.0.1/32",
+            "172.16.0.0/12",
+            "::1/128"
+          ],
+          "ip_ban_enabled": true,
+          "login_attempts_threshold": 3,
+          "cors_allowed_origins": [
+            "https://cast.home-assistant.io"
+          ],
+          "ssl_profile": "intermediate_v6",
+          "use_x_frame_options": true,
+          "created_at": "2026-11-29T00:21:45.515046+00:00",
+          "error": null,
+          "error_message": null
+        },
+        "pending": null,
+        "yaml_migration_done": true
+      }
+    }
+  },
+  "forwarded": {
+    "use_x_forwarded_for_false": [
+      {
+        "name": "no_xff_when_disabled",
+        "headers": [],
+        "status": 200,
+        "body": {
+          "remote": "127.0.0.1",
+          "scheme": "http",
+          "host": "127.0.0.1:45793"
+        }
+      },
+      {
+        "name": "xff_when_disabled",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.5"
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      }
+    ],
+    "untrusted_peer": [
+      {
+        "name": "xff_from_untrusted_peer",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.5"
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      },
+      {
+        "name": "no_xff_from_untrusted_peer",
+        "headers": [],
+        "status": 200,
+        "body": {
+          "remote": "127.0.0.1",
+          "scheme": "http",
+          "host": "127.0.0.1:40063"
+        }
+      }
+    ],
+    "trusted_peer": [
+      {
+        "name": "no_xff",
+        "headers": [],
+        "status": 200,
+        "body": {
+          "remote": "127.0.0.1",
+          "scheme": "http",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "single_xff",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "203.0.113.195",
+          "scheme": "http",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "multi_hop_rightmost_untrusted",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195, 198.51.100.1, 10.0.0.5"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "198.51.100.1",
+          "scheme": "http",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "all_trusted_picks_leftmost",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "10.1.2.3, 172.16.0.5, 127.0.0.1"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "10.1.2.3",
+          "scheme": "http",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "multiple_xff_headers",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195"
+          ],
+          [
+            "X-Forwarded-For",
+            "10.0.0.2"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "203.0.113.195",
+          "scheme": "http",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "invalid_xff_ip",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "not-an-ip"
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      },
+      {
+        "name": "proto_single_value",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195, 10.0.0.2"
+          ],
+          [
+            "X-Forwarded-Proto",
+            "https"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "203.0.113.195",
+          "scheme": "https",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "proto_matching_hops",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195, 10.0.0.2"
+          ],
+          [
+            "X-Forwarded-Proto",
+            "https, http"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "203.0.113.195",
+          "scheme": "https",
+          "host": "127.0.0.1:40287"
+        }
+      },
+      {
+        "name": "proto_mismatched_count",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195, 198.51.100.1, 10.0.0.2"
+          ],
+          [
+            "X-Forwarded-Proto",
+            "https, http"
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      },
+      {
+        "name": "proto_empty_item",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195, 10.0.0.2"
+          ],
+          [
+            "X-Forwarded-Proto",
+            "https, "
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      },
+      {
+        "name": "host_single_and_multi",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195"
+          ],
+          [
+            "X-Forwarded-Host",
+            "ha.example.com, internal.local"
+          ]
+        ],
+        "status": 200,
+        "body": {
+          "remote": "203.0.113.195",
+          "scheme": "http",
+          "host": "internal.local"
+        }
+      },
+      {
+        "name": "host_empty",
+        "headers": [
+          [
+            "X-Forwarded-For",
+            "203.0.113.195"
+          ],
+          [
+            "X-Forwarded-Host",
+            ""
+          ]
+        ],
+        "status": 400,
+        "body": "400: Bad Request"
+      }
+    ]
+  },
+  "ban_and_proxy": {
+    "login_attempts_threshold": 2,
+    "steps": [
+      {
+        "step": "ip_a_fail_1",
+        "x_forwarded_for": "198.51.100.10",
+        "action": "fail",
+        "status": 401,
+        "body": "{\"ok\": false, \"remote\": \"198.51.100.10\"}"
+      },
+      {
+        "step": "ip_a_success_resets",
+        "x_forwarded_for": "198.51.100.10",
+        "action": "ok",
+        "status": 200,
+        "body": "{\"ok\": true, \"remote\": \"198.51.100.10\"}"
+      },
+      {
+        "step": "ip_a_fail_again_1",
+        "x_forwarded_for": "198.51.100.10",
+        "action": "fail",
+        "status": 401,
+        "body": "{\"ok\": false, \"remote\": \"198.51.100.10\"}"
+      },
+      {
+        "step": "ip_a_fail_again_2_bans",
+        "x_forwarded_for": "198.51.100.10",
+        "action": "fail",
+        "status": 401,
+        "body": "{\"ok\": false, \"remote\": \"198.51.100.10\"}"
+      },
+      {
+        "step": "ip_a_after_ban",
+        "x_forwarded_for": "198.51.100.10",
+        "action": "ok",
+        "status": 403,
+        "body": "403: Forbidden"
+      },
+      {
+        "step": "ip_b_not_banned",
+        "x_forwarded_for": "198.51.100.20",
+        "action": "ok",
+        "status": 200,
+        "body": "{\"ok\": true, \"remote\": \"198.51.100.20\"}"
+      }
+    ],
+    "ip_bans_yaml": "\n198.51.100.10:\n  banned_at: '2026-11-29T00:21:45.576707+00:00'\n"
+  }
+}

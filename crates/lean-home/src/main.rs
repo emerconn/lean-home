@@ -31,6 +31,7 @@ pub const HA_VERSION: &str = "2026.11.2";
 
 pub struct App {
     pub auth: auth::Auth,
+    pub http: http::HttpConfig,
     pub states: Arc<state::States>,
     pub index_html: String,
     pub config_dir: PathBuf,
@@ -67,6 +68,7 @@ impl App {
         let app = Self {
             config,
             auth: auth::Auth::load(config_dir)?,
+            http: http::HttpConfig::load(config_dir)?,
             states,
             index_html: http::render_index(frontend)?,
             config_dir: config_dir.into(),

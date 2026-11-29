@@ -52,6 +52,7 @@ All recorded from `HA_IMAGE` with `HA_FRONTEND`; see [`compat/README.md`](../com
 | `compat/fixtures/automations/*.saved.yaml` | `compat/capture-mqtt.sh automations` (the files the editors saved) | |
 | `compat/fixtures/yaml-dump/cases.jsonl` | `compat/yaml-dump-cases.py` in the HA image (annotatedyaml's `dump`, libyaml) ([command](../compat/README.md#yaml-dump-cases)) | |
 | `compat/fixtures/templates/cases.jsonl` | `compat/template-cases.py` in the HA image, from HA's `tests/helpers/template/` at `HA_VERSION` ([command](../compat/README.md#template-cases)) | The HA Core repo at that tag |
+| `compat/fixtures/step3/http-proxy.json` | `compat/record-step3-http.py` in the HA image ([command](../compat/README.md#step-3-http-proxy-fixture)) | |
 | `compat/fixtures/step2/pr2-triggers-conditions.json` | `compat/record-pr2.py` in the HA image ([command](../compat/README.md#step-2-trigger-and-condition-cases)) | |
 | `compat/fixtures/step2/pr3-actions-events.json` | `compat/record-pr3.py` in the HA image | |
 | `compat/fixtures/step2/pr4-blueprints.json` | `compat/record-pr4.py` in the HA image ([command](../compat/README.md#blueprints)) | |
@@ -63,7 +64,7 @@ Paths are in the HA Core repository (`github.com/home-assistant/core`), at the `
 
 | lean-home | Follows |
 |---|---|
-| `auth.rs`, `http.rs` (auth routes) | `homeassistant/auth/auth_store.py`, `auth/providers/homeassistant.py`, `components/auth/{__init__,login_flow,indieauth}.py` |
+| `auth.rs`, `http.rs` (auth routes, forwarded middleware) | `homeassistant/auth/auth_store.py`, `auth/providers/homeassistant.py`, `components/auth/{__init__,login_flow,indieauth}.py`, `components/http/{config,forwarded}.py` |
 | `http.rs` (index page) | `components/frontend/__init__.py`, and the frontend package's `index.html` |
 | `http.rs`, `editor.rs` (config editors) | `components/config/{view,automation,script}.py`, `util/file.py` (`write_utf8_file_atomic`) |
 | `yaml_dump.rs` | annotatedyaml `dumper.py` (not in HA Core; in the image) and libyaml's `emitter.c` (PyYAML's `CSafeDumper`); `compat/fixtures/yaml-dump/` is the check |

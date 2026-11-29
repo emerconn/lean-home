@@ -154,3 +154,15 @@ runs all three scenarios (`.github/workflows/compat.yaml`). Locally, set `FRONTE
 it captures `event` triggers and `event` actions, `repeat` (`count`, `for_each`, `while`,
 `until`), `sequence`, `parallel`, `wait_template` (immediate, timeout continue/abort), and
 `wait_for_trigger` (matched, timeout). `script.rs` replays it in `pr3_actions_and_events_replay_like_ha`.
+
+## Step 3 HTTP proxy fixture
+
+`fixtures/step3/http-proxy.json` records HA 2026.11.2's `.storage/http` (`HTTPConfigStore` v3.1)
+schema and `forwarded_middleware` behavior (`use_x_forwarded_for`, `trusted_proxies`,
+`X-Forwarded-For`/`Proto`/`Host` parsing and 400 rejections). `http.rs` replays it in unit tests.
+Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-http.py \
+  > compat/fixtures/step3/http-proxy.json
+```
