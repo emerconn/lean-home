@@ -1,0 +1,810 @@
+{
+  "ha_version": "2026.11.2",
+  "initial_yaml_states": {
+    "input_boolean.yaml_bool": {
+      "entity_id": "input_boolean.yaml_bool",
+      "state": "on",
+      "attributes": {
+        "editable": false,
+        "icon": "mdi:toggle-switch",
+        "friendly_name": "YAML Bool"
+      }
+    },
+    "input_datetime.yaml_date_only": {
+      "entity_id": "input_datetime.yaml_date_only",
+      "state": "2026-11-24",
+      "attributes": {
+        "has_date": true,
+        "has_time": false,
+        "editable": false,
+        "year": 2026,
+        "month": 11,
+        "day": 24,
+        "timestamp": 1795478400.0,
+        "friendly_name": "YAML Date Only"
+      }
+    },
+    "input_datetime.yaml_dt": {
+      "entity_id": "input_datetime.yaml_dt",
+      "state": "2026-11-24 08:30:00",
+      "attributes": {
+        "has_date": true,
+        "has_time": true,
+        "editable": false,
+        "year": 2026,
+        "month": 11,
+        "day": 24,
+        "hour": 8,
+        "minute": 30,
+        "second": 0,
+        "timestamp": 1795509000.0,
+        "friendly_name": "YAML DateTime"
+      }
+    },
+    "input_datetime.yaml_time_only": {
+      "entity_id": "input_datetime.yaml_time_only",
+      "state": "07:15:00",
+      "attributes": {
+        "has_date": false,
+        "has_time": true,
+        "editable": false,
+        "hour": 7,
+        "minute": 15,
+        "second": 0,
+        "timestamp": 26100,
+        "friendly_name": "YAML Time Only"
+      }
+    },
+    "input_number.yaml_target": {
+      "entity_id": "input_number.yaml_target",
+      "state": "21.5",
+      "attributes": {
+        "min": 10.0,
+        "max": 30.0,
+        "step": 0.5,
+        "mode": "box",
+        "initial": 21.5,
+        "editable": false,
+        "unit_of_measurement": "°C",
+        "friendly_name": "YAML Target"
+      }
+    },
+    "input_select.yaml_mode": {
+      "entity_id": "input_select.yaml_mode",
+      "state": "Comfort",
+      "attributes": {
+        "options": [
+          "Eco",
+          "Comfort",
+          "Away"
+        ],
+        "editable": false,
+        "friendly_name": "YAML Mode"
+      }
+    },
+    "input_text.yaml_note": {
+      "entity_id": "input_text.yaml_note",
+      "state": "hello",
+      "attributes": {
+        "mode": "text",
+        "min": 0,
+        "max": 50,
+        "pattern": null,
+        "editable": false,
+        "friendly_name": "YAML Note"
+      }
+    }
+  },
+  "ws": [
+    {
+      "name": "input_boolean_create",
+      "request": {
+        "type": "input_boolean/create",
+        "name": "UI Bool",
+        "icon": "mdi:check"
+      },
+      "response": {
+        "id": 1,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "ui_bool",
+          "name": "UI Bool",
+          "icon": "mdi:check"
+        }
+      }
+    },
+    {
+      "name": "input_boolean_list",
+      "request": {
+        "type": "input_boolean/list"
+      },
+      "response": {
+        "id": 2,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "ui_bool",
+            "name": "UI Bool",
+            "icon": "mdi:check"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input_select_create",
+      "request": {
+        "type": "input_select/create",
+        "name": "UI Select",
+        "options": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      "response": {
+        "id": 3,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "ui_select",
+          "name": "UI Select",
+          "options": [
+            "A",
+            "B",
+            "C"
+          ]
+        }
+      }
+    },
+    {
+      "name": "input_select_list",
+      "request": {
+        "type": "input_select/list"
+      },
+      "response": {
+        "id": 4,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "ui_select",
+            "name": "UI Select",
+            "options": [
+              "A",
+              "B",
+              "C"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "input_number_create",
+      "request": {
+        "type": "input_number/create",
+        "name": "UI Number",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "mode": "slider"
+      },
+      "response": {
+        "id": 5,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "ui_number",
+          "name": "UI Number",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 5.0,
+          "mode": "slider"
+        }
+      }
+    },
+    {
+      "name": "input_number_list",
+      "request": {
+        "type": "input_number/list"
+      },
+      "response": {
+        "id": 6,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "ui_number",
+            "name": "UI Number",
+            "min": 0.0,
+            "max": 100.0,
+            "step": 5.0,
+            "mode": "slider"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input_text_create",
+      "request": {
+        "type": "input_text/create",
+        "name": "UI Text",
+        "min": 1,
+        "max": 20
+      },
+      "response": {
+        "id": 7,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "ui_text",
+          "name": "UI Text",
+          "min": 1,
+          "max": 20,
+          "mode": "text"
+        }
+      }
+    },
+    {
+      "name": "input_text_list",
+      "request": {
+        "type": "input_text/list"
+      },
+      "response": {
+        "id": 8,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "ui_text",
+            "name": "UI Text",
+            "min": 1,
+            "max": 20,
+            "mode": "text"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input_datetime_create",
+      "request": {
+        "type": "input_datetime/create",
+        "name": "UI DateTime",
+        "has_date": true,
+        "has_time": true
+      },
+      "response": {
+        "id": 9,
+        "type": "result",
+        "success": true,
+        "result": {
+          "id": "ui_datetime",
+          "name": "UI DateTime",
+          "has_date": true,
+          "has_time": true
+        }
+      }
+    },
+    {
+      "name": "input_datetime_list",
+      "request": {
+        "type": "input_datetime/list"
+      },
+      "response": {
+        "id": 10,
+        "type": "result",
+        "success": true,
+        "result": [
+          {
+            "id": "ui_datetime",
+            "name": "UI DateTime",
+            "has_date": true,
+            "has_time": true
+          }
+        ]
+      }
+    }
+  ],
+  "service_steps": [
+    {
+      "step": "bool_toggle",
+      "call": "input_boolean.toggle",
+      "data": {
+        "entity_id": "input_boolean.yaml_bool"
+      },
+      "state": {
+        "entity_id": "input_boolean.yaml_bool",
+        "state": "off",
+        "attributes": {
+          "editable": false,
+          "icon": "mdi:toggle-switch",
+          "friendly_name": "YAML Bool"
+        }
+      }
+    },
+    {
+      "step": "bool_turn_on",
+      "call": "input_boolean.turn_on",
+      "data": {
+        "entity_id": "input_boolean.yaml_bool"
+      },
+      "state": {
+        "entity_id": "input_boolean.yaml_bool",
+        "state": "on",
+        "attributes": {
+          "editable": false,
+          "icon": "mdi:toggle-switch",
+          "friendly_name": "YAML Bool"
+        }
+      }
+    },
+    {
+      "step": "select_option",
+      "call": "input_select.select_option",
+      "data": {
+        "entity_id": "input_select.yaml_mode",
+        "option": "Away"
+      },
+      "state": {
+        "entity_id": "input_select.yaml_mode",
+        "state": "Away",
+        "attributes": {
+          "options": [
+            "Eco",
+            "Comfort",
+            "Away"
+          ],
+          "editable": false,
+          "friendly_name": "YAML Mode"
+        }
+      }
+    },
+    {
+      "step": "select_next_cycle",
+      "call": "input_select.select_next",
+      "data": {
+        "entity_id": "input_select.yaml_mode",
+        "cycle": true
+      },
+      "state": {
+        "entity_id": "input_select.yaml_mode",
+        "state": "Eco",
+        "attributes": {
+          "options": [
+            "Eco",
+            "Comfort",
+            "Away"
+          ],
+          "editable": false,
+          "friendly_name": "YAML Mode"
+        }
+      }
+    },
+    {
+      "step": "select_previous",
+      "call": "input_select.select_previous",
+      "data": {
+        "entity_id": "input_select.yaml_mode"
+      },
+      "state": {
+        "entity_id": "input_select.yaml_mode",
+        "state": "Away",
+        "attributes": {
+          "options": [
+            "Eco",
+            "Comfort",
+            "Away"
+          ],
+          "editable": false,
+          "friendly_name": "YAML Mode"
+        }
+      }
+    },
+    {
+      "step": "select_last",
+      "call": "input_select.select_last",
+      "data": {
+        "entity_id": "input_select.yaml_mode"
+      },
+      "state": {
+        "entity_id": "input_select.yaml_mode",
+        "state": "Away",
+        "attributes": {
+          "options": [
+            "Eco",
+            "Comfort",
+            "Away"
+          ],
+          "editable": false,
+          "friendly_name": "YAML Mode"
+        }
+      }
+    },
+    {
+      "step": "select_first",
+      "call": "input_select.select_first",
+      "data": {
+        "entity_id": "input_select.yaml_mode"
+      },
+      "state": {
+        "entity_id": "input_select.yaml_mode",
+        "state": "Eco",
+        "attributes": {
+          "options": [
+            "Eco",
+            "Comfort",
+            "Away"
+          ],
+          "editable": false,
+          "friendly_name": "YAML Mode"
+        }
+      }
+    },
+    {
+      "step": "number_increment",
+      "call": "input_number.increment",
+      "data": {
+        "entity_id": "input_number.yaml_target"
+      },
+      "state": {
+        "entity_id": "input_number.yaml_target",
+        "state": "22.0",
+        "attributes": {
+          "min": 10.0,
+          "max": 30.0,
+          "step": 0.5,
+          "mode": "box",
+          "initial": 21.5,
+          "editable": false,
+          "unit_of_measurement": "°C",
+          "friendly_name": "YAML Target"
+        }
+      }
+    },
+    {
+      "step": "number_set_value",
+      "call": "input_number.set_value",
+      "data": {
+        "entity_id": "input_number.yaml_target",
+        "value": 18.5
+      },
+      "state": {
+        "entity_id": "input_number.yaml_target",
+        "state": "18.5",
+        "attributes": {
+          "min": 10.0,
+          "max": 30.0,
+          "step": 0.5,
+          "mode": "box",
+          "initial": 21.5,
+          "editable": false,
+          "unit_of_measurement": "°C",
+          "friendly_name": "YAML Target"
+        }
+      }
+    },
+    {
+      "step": "text_set_value",
+      "call": "input_text.set_value",
+      "data": {
+        "entity_id": "input_text.yaml_note",
+        "value": "updated"
+      },
+      "state": {
+        "entity_id": "input_text.yaml_note",
+        "state": "updated",
+        "attributes": {
+          "mode": "text",
+          "min": 0,
+          "max": 50,
+          "pattern": null,
+          "editable": false,
+          "friendly_name": "YAML Note"
+        }
+      }
+    },
+    {
+      "step": "datetime_set_datetime",
+      "call": "input_datetime.set_datetime",
+      "data": {
+        "entity_id": "input_datetime.yaml_dt",
+        "datetime": "2026-12-01 14:45:00"
+      },
+      "state": {
+        "entity_id": "input_datetime.yaml_dt",
+        "state": "2026-12-01 14:45:00",
+        "attributes": {
+          "has_date": true,
+          "has_time": true,
+          "editable": false,
+          "year": 2026,
+          "month": 12,
+          "day": 1,
+          "hour": 14,
+          "minute": 45,
+          "second": 0,
+          "timestamp": 1796136300.0,
+          "friendly_name": "YAML DateTime"
+        }
+      }
+    },
+    {
+      "step": "datetime_set_date_only",
+      "call": "input_datetime.set_datetime",
+      "data": {
+        "entity_id": "input_datetime.yaml_date_only",
+        "date": "2026-12-25"
+      },
+      "state": {
+        "entity_id": "input_datetime.yaml_date_only",
+        "state": "2026-12-25",
+        "attributes": {
+          "has_date": true,
+          "has_time": false,
+          "editable": false,
+          "year": 2026,
+          "month": 12,
+          "day": 25,
+          "timestamp": 1798156800.0,
+          "friendly_name": "YAML Date Only"
+        }
+      }
+    },
+    {
+      "step": "datetime_set_time_only",
+      "call": "input_datetime.set_datetime",
+      "data": {
+        "entity_id": "input_datetime.yaml_time_only",
+        "time": "22:00:00"
+      },
+      "state": {
+        "entity_id": "input_datetime.yaml_time_only",
+        "state": "22:00:00",
+        "attributes": {
+          "has_date": false,
+          "has_time": true,
+          "editable": false,
+          "hour": 22,
+          "minute": 0,
+          "second": 0,
+          "timestamp": 79200,
+          "friendly_name": "YAML Time Only"
+        }
+      }
+    }
+  ],
+  "light_group_steps": [
+    {
+      "step": "one_on_one_off",
+      "group": {
+        "entity_id": "light.living_lights",
+        "state": "on",
+        "attributes": {
+          "supported_color_modes": [
+            "brightness"
+          ],
+          "color_mode": "brightness",
+          "brightness": 100,
+          "entity_id": [
+            "light.lamp_1",
+            "light.lamp_2"
+          ],
+          "friendly_name": "Living Lights",
+          "supported_features": 0
+        }
+      }
+    },
+    {
+      "step": "both_on_avg_brightness",
+      "group": {
+        "entity_id": "light.living_lights",
+        "state": "on",
+        "attributes": {
+          "supported_color_modes": [
+            "brightness"
+          ],
+          "color_mode": "brightness",
+          "brightness": 150,
+          "entity_id": [
+            "light.lamp_1",
+            "light.lamp_2"
+          ],
+          "friendly_name": "Living Lights",
+          "supported_features": 0
+        }
+      }
+    },
+    {
+      "step": "both_off",
+      "group": {
+        "entity_id": "light.living_lights",
+        "state": "off",
+        "attributes": {
+          "supported_color_modes": [
+            "brightness"
+          ],
+          "color_mode": null,
+          "brightness": null,
+          "entity_id": [
+            "light.lamp_1",
+            "light.lamp_2"
+          ],
+          "friendly_name": "Living Lights",
+          "supported_features": 0
+        }
+      }
+    }
+  ],
+  "storage_files": {
+    "core.config_entries": {
+      "version": 1,
+      "minor_version": 5,
+      "key": "core.config_entries",
+      "data": {
+        "entries": [
+          {
+            "created_at": "2026-11-29T00:26:03.437921+00:00",
+            "data": {},
+            "disabled_by": null,
+            "discovery_keys": {},
+            "domain": "analytics",
+            "entry_id": "01M8JB3MSD87DD3Q6MARRK0BBP",
+            "minor_version": 1,
+            "modified_at": "2026-11-29T00:26:03.437923+00:00",
+            "options": {},
+            "pref_disable_new_entities": false,
+            "pref_disable_polling": false,
+            "source": "system",
+            "subentries": [],
+            "title": "Analytics",
+            "unique_id": null,
+            "version": 1
+          },
+          {
+            "created_at": "2026-11-29T00:26:03.438973+00:00",
+            "data": {},
+            "disabled_by": null,
+            "discovery_keys": {},
+            "domain": "marketplace",
+            "entry_id": "01M8JB3MSE7ND0XN3Y9MFEBK3K",
+            "minor_version": 1,
+            "modified_at": "2026-11-29T00:26:03.438974+00:00",
+            "options": {},
+            "pref_disable_new_entities": false,
+            "pref_disable_polling": false,
+            "source": "system",
+            "subentries": [],
+            "title": "",
+            "unique_id": null,
+            "version": 1
+          },
+          {
+            "created_at": "2026-11-29T00:26:03.439911+00:00",
+            "data": {},
+            "disabled_by": null,
+            "discovery_keys": {},
+            "domain": "backup",
+            "entry_id": "01M8JB3MSF5Y0VMBH9XB66HJD4",
+            "minor_version": 1,
+            "modified_at": "2026-11-29T00:26:03.439912+00:00",
+            "options": {},
+            "pref_disable_new_entities": false,
+            "pref_disable_polling": false,
+            "source": "system",
+            "subentries": [],
+            "title": "Backup",
+            "unique_id": null,
+            "version": 1
+          },
+          {
+            "created_at": "2026-11-29T00:26:04.104057+00:00",
+            "data": {},
+            "disabled_by": null,
+            "discovery_keys": {},
+            "domain": "group",
+            "entry_id": "01M8JB3NE84Y21HC8A0A4G4QCC",
+            "minor_version": 1,
+            "modified_at": "2026-11-29T00:26:04.104058+00:00",
+            "options": {
+              "entities": [
+                "light.lamp_1",
+                "light.lamp_2"
+              ],
+              "group_type": "light",
+              "hide_members": false,
+              "name": "Living Lights"
+            },
+            "pref_disable_new_entities": false,
+            "pref_disable_polling": false,
+            "source": "user",
+            "subentries": [],
+            "title": "Living Lights",
+            "unique_id": null,
+            "version": 1
+          }
+        ]
+      }
+    },
+    "input_boolean": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "input_boolean",
+      "data": {
+        "items": [
+          {
+            "id": "ui_bool",
+            "name": "UI Bool",
+            "icon": "mdi:check"
+          }
+        ]
+      }
+    },
+    "input_datetime": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "input_datetime",
+      "data": {
+        "items": [
+          {
+            "id": "ui_datetime",
+            "name": "UI DateTime",
+            "has_date": true,
+            "has_time": true
+          }
+        ]
+      }
+    },
+    "input_number": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "input_number",
+      "data": {
+        "items": [
+          {
+            "id": "ui_number",
+            "name": "UI Number",
+            "min": 0.0,
+            "max": 100.0,
+            "step": 5.0,
+            "mode": "slider"
+          }
+        ]
+      }
+    },
+    "input_select": {
+      "version": 1,
+      "minor_version": 2,
+      "key": "input_select",
+      "data": {
+        "items": [
+          {
+            "id": "ui_select",
+            "name": "UI Select",
+            "options": [
+              "A",
+              "B",
+              "C"
+            ]
+          }
+        ]
+      }
+    },
+    "input_text": {
+      "version": 1,
+      "minor_version": 1,
+      "key": "input_text",
+      "data": {
+        "items": [
+          {
+            "id": "ui_text",
+            "name": "UI Text",
+            "min": 1,
+            "max": 20,
+            "mode": "text"
+          }
+        ]
+      }
+    }
+  }
+}

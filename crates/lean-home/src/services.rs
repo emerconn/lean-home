@@ -54,6 +54,7 @@ pub fn describe(app: &App) -> Value {
         out.insert(domain.to_string(), services.into());
     }
     out.insert("script".into(), app.scripts.describe());
+    app.helpers.describe(&mut out);
     let target = json!({"entity": [{"domain": ["automation"]}]});
     let flag = |name: &str| json!({name: {"default": true, "selector": {"boolean": {}}}});
     out.insert(
@@ -109,10 +110,21 @@ pub fn call_sync(
     target: &Value,
     ctx: Context,
 ) -> Result<Context, (&'static str, String)> {
+    if app
+        .helpers
+        .call_service(&app.states, domain, service, data, target, &ctx)?
+    {
+        return Ok(ctx);
+    }
     let owner = |entity_id: &str, ctx: &Context| {
-        app.mqtt
-            .get()
-            .is_some_and(|m| m.call(app, entity_id, service, data, ctx))
+        (domain == "light" || domain == "homeassistant")
+            && app
+                .groups
+                .call_light_service(app, entity_id, service, data, ctx)
+            || app
+                .mqtt
+                .get()
+                .is_some_and(|m| m.call(app, entity_id, service, data, ctx))
     };
     call(&app.states, &owner, domain, service, data, target, ctx)
 }

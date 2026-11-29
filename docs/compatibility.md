@@ -55,6 +55,7 @@ All recorded from `HA_IMAGE` with `HA_FRONTEND`; see [`compat/README.md`](../com
 | `compat/fixtures/step3/http-proxy.json` | `compat/record-step3-http.py` in the HA image ([command](../compat/README.md#step-3-http-proxy-fixture)) | |
 | `compat/fixtures/step3/lovelace-local.json` | `compat/record-step3-lovelace.py` in the HA image ([command](../compat/README.md#step-3-lovelace-and-local-fixture)) | |
 | `compat/fixtures/step3/sun-person-zone.json` | `compat/record-step3-sun-person-zone.py` in the HA image ([command](../compat/README.md#step-3-sun-person-and-zone-fixture)) | |
+| `compat/fixtures/step3/helpers-groups.json` | `compat/record-step3-helpers.py` in the HA image ([command](../compat/README.md#step-3-helpers--light-groups)) | |
 | `compat/fixtures/step2/pr2-triggers-conditions.json` | `compat/record-pr2.py` in the HA image ([command](../compat/README.md#step-2-trigger-and-condition-cases)) | |
 | `compat/fixtures/step2/pr3-actions-events.json` | `compat/record-pr3.py` in the HA image | |
 | `compat/fixtures/step2/pr4-blueprints.json` | `compat/record-pr4.py` in the HA image ([command](../compat/README.md#blueprints)) | |
@@ -89,6 +90,8 @@ Paths are in the HA Core repository (`github.com/home-assistant/core`), at the `
 | `mqtt/abbreviations.rs` | `components/mqtt/abbreviations.py`. Says "regenerate", but there is no generator script yet: update it by hand from the diff |
 | `mqtt/entity.rs` | `components/mqtt/{switch,binary_sensor,sensor}.py`, `components/mqtt/light/`, `components/mqtt/{entity,models}.py` |
 | `mqtt/mod.rs`, `mqtt/tls.rs` | `components/mqtt/{discovery,client}.py`, and the MQTT config entry HA stores |
+| `helpers.rs` | `components/input_{boolean,select,number,text,datetime}/__init__.py`, `helpers/collection.py` (`DictStorageCollectionWebsocket`) |
+| `group.rs` | `components/group/light.py` (`LightGroup`) |
 
 ## Upgrading
 

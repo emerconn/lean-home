@@ -21,6 +21,16 @@ pub struct Config {
     pub zones: Vec<Value>,
     /// `person:` / `person <label>:` entries.
     pub persons: Vec<Value>,
+    /// `input_boolean:` / `input_boolean <label>:`, merged by object id.
+    pub input_booleans: Map<String, Value>,
+    /// `input_select:` / `input_select <label>:`, merged by object id.
+    pub input_selects: Map<String, Value>,
+    /// `input_number:` / `input_number <label>:`, merged by object id.
+    pub input_numbers: Map<String, Value>,
+    /// `input_text:` / `input_text <label>:`, merged by object id.
+    pub input_texts: Map<String, Value>,
+    /// `input_datetime:` / `input_datetime <label>:`, merged by object id.
+    pub input_datetimes: Map<String, Value>,
 }
 
 /// HA's `Config` location and units (`core_config.py`), with its defaults.
@@ -282,12 +292,6 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 Value::Null => {}
                 v => config.automations.push(v.clone()),
             }
-        } else if domain_key(key, "script") {
-            match value {
-                Value::Object(m) => config.scripts.extend(m.clone()),
-                Value::Null => {}
-                _ => return Err(format!("{key}: expected a dictionary of scripts")),
-            }
         } else if domain_key(key, "zone") {
             match value {
                 Value::Array(a) => config.zones.extend(a.iter().cloned()),
@@ -300,6 +304,25 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
                 Value::Null => {}
                 v => config.persons.push(v.clone()),
             }
+        } else {
+            let target = [
+                ("script", &mut config.scripts),
+                ("input_boolean", &mut config.input_booleans),
+                ("input_select", &mut config.input_selects),
+                ("input_number", &mut config.input_numbers),
+                ("input_text", &mut config.input_texts),
+                ("input_datetime", &mut config.input_datetimes),
+            ]
+            .into_iter()
+            .find(|(d, _)| domain_key(key, d))
+            .map(|(_, m)| m);
+            if let Some(dest) = target {
+                match value {
+                    Value::Object(m) => dest.extend(m.clone()),
+                    Value::Null => {}
+                    _ => return Err(format!("{key}: expected a dictionary")),
+                }
+            }
         }
     }
     Ok(config)
@@ -308,11 +331,12 @@ pub fn load(config_dir: &Path) -> Result<Config, String> {
 /// How HA merges a package's domain into the main config: a list domain's entries are appended,
 /// a dict domain's keys merged (each integration says which; `PACKAGE_MERGE_HINT`).
 // shortcut: only the domains lean-home reads are merged (`automation`, `zone`, `person` lists,
-// `script` dicts); the others stay in the packages, which nothing reads yet. Add each with its integration.
+// `script` and `input_*` dicts); the others stay in the packages, which nothing reads yet. Add each with its integration.
 fn merge_hint(domain: &str) -> Option<bool> {
     match domain {
         "automation" | "zone" | "person" => Some(true),
-        "script" => Some(false),
+        "script" | "input_boolean" | "input_select" | "input_number" | "input_text"
+        | "input_datetime" => Some(false),
         _ => None,
     }
 }

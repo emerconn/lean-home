@@ -188,3 +188,15 @@ entities, `zone/{list,create}` and `person/{list,create}` WS commands, and
 docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-sun-person-zone.py \
   > compat/fixtures/step3/sun-person-zone.json
 ```
+
+## Step 3 helpers & light groups
+
+`fixtures/step3/helpers-groups.json` records HA 2026.11.2's `input_boolean`, `input_select`,
+`input_number`, `input_text`, and `input_datetime` (YAML config, `.storage/input_*` UI storage,
+WS `*/create` and `*/list`, and services) plus `group` light group config entries (`.storage/core.config_entries`
+and state/brightness aggregation). `helpers.rs` and `group.rs` replay it in unit tests. Regenerate with:
+
+```bash
+docker run --rm -i --entrypoint python3 "$HA_IMAGE" - < compat/record-step3-helpers.py \
+  > compat/fixtures/step3/helpers-groups.json
+```
