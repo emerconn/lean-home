@@ -1,4 +1,4 @@
-name: PR Conventions
+name: PR
 
 on:
   # safe: no checkout, only reads the PR title
