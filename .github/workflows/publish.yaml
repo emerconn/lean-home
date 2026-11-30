@@ -112,8 +112,8 @@ jobs:
           image=ghcr.io/${GITHUB_REPOSITORY,,}
           docker buildx imagetools create \
             -t "$image:$version" -t "$image:latest" \
-            $(printf "$image@sha256:%s " $(ls /tmp/digests/digests-all-*/*))
+            $(printf "$image@sha256:%s " $(basename -a /tmp/digests/digests-all-*/*))
           docker buildx imagetools create \
             -t "$image:$version-english" -t "$image:latest-english" \
-            $(printf "$image@sha256:%s " $(ls /tmp/digests/digests-english-*/*))
+            $(printf "$image@sha256:%s " $(basename -a /tmp/digests/digests-english-*/*))
           echo "### Published \`$image:$version\`, \`:latest\`, \`:$version-english\`, and \`:latest-english\` (amd64, arm64)" >> "$GITHUB_STEP_SUMMARY"
