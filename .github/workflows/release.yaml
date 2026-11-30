@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag-release:
+    name: Tag & create GitHub release
+    if: github.repository_owner == 'emerconn'
+    runs-on: ubuntu-latest
+    outputs:
+      tagged: ${{ steps.tag.outputs.tagged }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create app token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Tag and release if version bumped
+        id: tag
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          ver=$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/lean-home/Cargo.toml | head -n1)
+          tag="v$ver"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "Tag $tag already exists"
+            exit 0
+          fi
+          git config user.name "lean-home[bot]"
+          git config user.email "lean-home[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git tag -a "$tag" -m "Release $tag"
+          git push origin "$tag"
+          gh release create "$tag" --title "$tag" --generate-notes
+          echo "tagged=$tag" >> "$GITHUB_OUTPUT"
+
+  release-pr:
+    name: Open or update release PR
+    needs: tag-release
+    if: github.repository_owner == 'emerconn'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-pr-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create app token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Prepare next release PR
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          git fetch --tags origin
+          latest=$(git describe --tags --abbrev=0 --match 'v*')
+          cur=$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/lean-home/Cargo.toml | head -n1)
+          if [ "$latest" != "v$cur" ]; then
+            echo "Version in Cargo.toml ($cur) already differs from latest tag ($latest); skipping PR"
+            exit 0
+          fi
+          commits=$(git log "${latest}..HEAD" --pretty=format:'%s')
+          if ! grep -qE '^(feat|fix|perf|refactor)(\([^)]*\))?(!)?:' <<< "$commits"; then
+            echo "No releasable commits since $latest"
+            exit 0
+          fi
+          IFS=. read -r maj min pat <<< "$cur"
+          if grep -qE '^[a-z]+(\([^)]*\))?!:' <<< "$commits"; then
+            if [ "$maj" -eq 0 ]; then min=$((min + 1)); pat=0; else maj=$((maj + 1)); min=0; pat=0; fi
+          elif [ "$maj" -gt 0 ] && grep -qE '^feat(\([^)]*\))?:' <<< "$commits"; then
+            min=$((min + 1)); pat=0
+          else
+            pat=$((pat + 1))
+          fi
+          next="${maj}.${min}.${pat}"
+          branch="release/v${next}"
+          sed -i "0,/^version = \".*\"/s//version = \"${next}\"/" crates/lean-home/Cargo.toml
+          cargo update -p lean-home
+          git config user.name "lean-home[bot]"
+          git config user.email "lean-home[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add crates/lean-home/Cargo.toml Cargo.lock
+          git commit -m "chore: release v${next}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git push -f origin "$branch"
+          notes=$(git log "${latest}..HEAD^" --pretty=format:'- %s (%h)')
+          existing=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "chore: release v${next}" --body "## Changes since ${latest}"$'\n\n'"${notes}"
+          else
+            # Close any older release/* PRs
+            for old in $(gh pr list --base main --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith("release/v")) | .number'); do
+              gh pr close "$old" --delete-branch || true
+            done
+            gh pr create --base main --head "$branch" --title "chore: release v${next}" --body "## Changes since ${latest}"$'\n\n'"${notes}"
+          fi

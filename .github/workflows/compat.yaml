@@ -33,7 +33,7 @@ jobs:
         id: diff
         run: |
           files=$(git diff --name-only "${{ github.event.pull_request.base.sha || github.event.before }}" HEAD)
-          if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(ci|renovate|release-plz|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
+          if grep -qvE '^docs/|^\.(agents|serena|claude)/|^\.github/workflows/(ci|renovate|release|pr|publish)\.yaml$|\.md$' <<< "$files"; then echo code=true >> "$GITHUB_OUTPUT"; fi
 
   # Replay the recorded HA sessions (compat/fixtures) against lean-home and diff the results. One job for all
   # scenarios: as parallel jobs each paid the setup and a cold Chromium, and the total got slower.
