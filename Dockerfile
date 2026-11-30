@@ -49,7 +49,8 @@ RUN apk add --no-cache pigz \
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
 FROM alpine:3.24.4 AS zoneinfo
-RUN apk add --no-cache tzdata
+RUN apk add --no-cache tzdata \
+ && rm -rf /usr/share/zoneinfo/posix /usr/share/zoneinfo/right /usr/share/zoneinfo/*.tab /usr/share/zoneinfo/tzdata.zi
 
 FROM scratch
 COPY --from=build /lean-home /lean-home
