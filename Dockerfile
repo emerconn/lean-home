@@ -11,7 +11,7 @@ RUN apk add --no-cache musl-dev gcc rustup \
 ENV PATH="/root/.cargo/bin:${PATH}"
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-RUN rustup show active-toolchain
+RUN rustup toolchain install
 COPY crates/lean-home/Cargo.toml crates/lean-home/Cargo.toml
 # Pre-build dependencies in their own layer so code changes only recompile lean-home
 # (GHA layer caching persists image layers, not BuildKit cache mounts).
@@ -34,7 +34,8 @@ FROM python:3.15.2-alpine3.24 AS frontend
 ARG HA_FRONTEND
 ARG FRONTEND_LANGS=all
 RUN test -n "$HA_FRONTEND" || { echo "build with --build-arg HA_FRONTEND=<compat/versions.env>"; exit 1; }
-RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip-version-check --target /fe "home-assistant-frontend==$HA_FRONTEND" \
+RUN apk add --no-cache pigz \
+ && pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip-version-check --target /fe "home-assistant-frontend==$HA_FRONTEND" \
  && cd /fe/hass_frontend \
  && rm -rf frontend_es5 \
  && find . -name '*.map' -delete -o -name '*.map.gz' -delete -o -name '*.map.br' -delete \
@@ -42,7 +43,8 @@ RUN pip install --no-cache-dir --no-deps --root-user-action=ignore --disable-pip
  && find frontend_latest static -type f ! -name '*.gz' -exec sh -c 'for f; do if [ -f "$f.gz" ]; then rm "$f"; fi; done' _ {} + \
  && if [ "$FRONTEND_LANGS" = "en" ]; then \
       find static/translations static/locale-data -type f ! -name 'en-*' ! -name 'en.*' -delete; \
-    fi
+    fi \
+ && find frontend_latest static -name '*.gz' -size +4k -print0 | xargs -0 -P "$(nproc)" -I{} sh -c 'pigz -dc "$1" | pigz -11 -p 1 > "$1.tmp" && mv "$1.tmp" "$1"' _ {}
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
