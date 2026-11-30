@@ -44,7 +44,7 @@ RUN apk add --no-cache pigz \
  && if [ "$FRONTEND_LANGS" = "en" ]; then \
       find static/translations static/locale-data -type f ! -name 'en-*' ! -name 'en.*' -delete; \
     fi \
- && find frontend_latest static -name '*.gz' -exec sh -c 'for f; do pigz -dc "$f" | pigz -11 > "$f.tmp" && mv "$f.tmp" "$f"; done' _ {} +
+ && find frontend_latest static -name '*.gz' -size +4k -print0 | xargs -0 -P "$(nproc)" -I{} sh -c 'pigz -dc "$1" | pigz -11 -p 1 > "$1.tmp" && mv "$1.tmp" "$1"' _ {}
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
