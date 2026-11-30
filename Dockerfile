@@ -11,7 +11,7 @@ RUN apk add --no-cache musl-dev gcc rustup \
 ENV PATH="/root/.cargo/bin:${PATH}"
 WORKDIR /src
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-RUN rustup show active-toolchain
+RUN rustup toolchain install
 COPY crates/lean-home/Cargo.toml crates/lean-home/Cargo.toml
 # Pre-build dependencies in their own layer so code changes only recompile lean-home
 # (GHA layer caching persists image layers, not BuildKit cache mounts).
