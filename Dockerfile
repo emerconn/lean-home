@@ -5,7 +5,7 @@
 # The config dir must be one HA has onboarded (lean-home has no onboarding yet; see README).
 
 # Static musl build: Alpine's Rust targets musl via rust-toolchain.toml.
-FROM alpine:3.24.4 AS build
+FROM alpine:3.25.0 AS build
 RUN apk add --no-cache musl-dev gcc rustup \
  && rustup-init -y --default-toolchain none --profile minimal
 ENV PATH="/root/.cargo/bin:${PATH}"
@@ -48,7 +48,7 @@ RUN apk add --no-cache pigz \
 
 # The system zone database, as Python's zoneinfo reads it: lean-home loads only the configured
 # zone, so the rest costs disk, not memory.
-FROM alpine:3.24.4 AS zoneinfo
+FROM alpine:3.25.0 AS zoneinfo
 RUN apk add --no-cache tzdata \
  && rm -rf /usr/share/zoneinfo/posix /usr/share/zoneinfo/right /usr/share/zoneinfo/*.tab /usr/share/zoneinfo/tzdata.zi
 
